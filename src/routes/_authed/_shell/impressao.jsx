@@ -8,6 +8,7 @@ import EmptyState from "@/components/arena/EmptyState";
 import PageHeader from "@/components/arena/PageHeader";
 import CartelaPrint from "@/components/bingo/CartelaPrint";
 import PatrocinadoresPrint from "@/components/bingo/PatrocinadoresPrint";
+import PatrocinadoresUpload from "@/components/bingo/PatrocinadoresUpload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,6 +53,7 @@ function ImpressaoPage() {
   const [bordas, setBordas] = useState(true);
   const [versoAtivo, setVersoAtivo] = useState(true);
   const [patrocinadoresTexto, setPatrocinadoresTexto] = useState("");
+  const [imagens, setImagens] = useState([]);
   const [anunciosPorFolha, setAnunciosPorFolha] = useState(4);
   const [nomeModelo, setNomeModelo] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -93,7 +95,7 @@ function ImpressaoPage() {
     .split("\n")
     .map((nome) => nome.trim())
     .filter(Boolean);
-  const verso = { ativo: versoAtivo, patrocinadores, anuncios: anunciosPorFolha };
+  const verso = { ativo: versoAtivo, patrocinadores, imagens, anuncios: anunciosPorFolha };
   const paginas = [];
   for (let i = 0; i < itens.length; i += porPagina) paginas.push(itens.slice(i, i + porPagina));
 
@@ -108,6 +110,7 @@ function ImpressaoPage() {
     setBordas(encontrado.mostrar_bordas !== false);
     setVersoAtivo(encontrado.verso_ativo !== false);
     setPatrocinadoresTexto(encontrado.patrocinadores || "");
+    setImagens(encontrado.patrocinadores_imagens || []);
     setAnunciosPorFolha(encontrado.anuncios_por_folha || 4);
   };
 
@@ -137,6 +140,7 @@ function ImpressaoPage() {
           mostrar_bordas: bordas,
           verso_ativo: versoAtivo,
           patrocinadores: patrocinadoresTexto,
+          patrocinadores_imagens: imagens,
           anuncios_por_folha: anunciosPorFolha,
         },
       });
@@ -147,6 +151,14 @@ function ImpressaoPage() {
       toast.error(erro?.message || "Não foi possível salvar o modelo.");
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const baixarPDF = async () => {
+    try {
+      await exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo, verso });
+    } catch (erro) {
+      toast.error("Não foi possível gerar o PDF.");
     }
   };
 
@@ -264,7 +276,7 @@ function ImpressaoPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {[2, 4, 6].map((qtd) => (
+                      {[2, 4, 6, 8, 9].map((qtd) => (
                         <SelectItem key={qtd} value={String(qtd)}>
                           {qtd} anúncios
                         </SelectItem>
@@ -273,17 +285,21 @@ function ImpressaoPage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="patrocinadores">Nomes (um por linha, opcional)</Label>
+                  <Label>Artes dos patrocinadores</Label>
+                  <PatrocinadoresUpload imagens={imagens} onChange={setImagens} maximo={9} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="patrocinadores">Nomes nos espaços vazios (um por linha)</Label>
                   <Textarea
                     id="patrocinadores"
-                    rows={4}
+                    rows={3}
                     value={patrocinadoresTexto}
                     onChange={(e) => setPatrocinadoresTexto(e.target.value)}
                     placeholder={"Padaria do Zé\nAuto Peças Silva"}
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  As áreas em branco ficam prontas para receber os anúncios.
+                  Cada arte ocupa uma área do verso, na ordem enviada. Espaços sem arte ficam em branco para preencher à mão.
                 </p>
               </div>
             )}
@@ -314,7 +330,7 @@ function ImpressaoPage() {
               variant="secondary"
               className="w-full gap-2"
               disabled={!itens.length}
-              onClick={() => exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo, verso })}
+              onClick={baixarPDF}
             >
               <FileDown className="h-4 w-4" /> Baixar PDF
             </Button>
@@ -364,7 +380,12 @@ function ImpressaoPage() {
                         className="print-sheet mx-auto bg-white shadow-lg"
                         style={{ width: "210mm", minHeight: "297mm", padding: "8mm" }}
                       >
-                        <PatrocinadoresPrint modelo={modelo} patrocinadores={patrocinadores} anuncios={anunciosPorFolha} />
+                        <PatrocinadoresPrint
+                          modelo={modelo}
+                          patrocinadores={patrocinadores}
+                          imagens={imagens}
+                          anuncios={anunciosPorFolha}
+                        />
                       </div>
                     )}
                   </Fragment>

@@ -37,6 +37,12 @@
     "patrocinadores": {
       "type": "string"
     },
+    "patrocinadores_imagens": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "anuncios_por_folha": {
       "type": "number",
       "default": 4

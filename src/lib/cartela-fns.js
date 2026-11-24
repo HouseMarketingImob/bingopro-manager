@@ -206,7 +206,8 @@ export const salvarModelo = createServerFn({ method: "POST" })
       mostrar_bordas: z.boolean().optional(),
       verso_ativo: z.boolean().optional(),
       patrocinadores: z.string().max(600).optional(),
-      anuncios_por_folha: z.number().int().min(2).max(6).optional(),
+      patrocinadores_imagens: z.array(z.string().max(600)).max(12).optional(),
+      anuncios_por_folha: z.number().int().min(2).max(9).optional(),
     }),
   )
   .handler(async ({ data, context }) => {

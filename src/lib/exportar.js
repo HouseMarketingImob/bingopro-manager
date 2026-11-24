@@ -90,8 +90,40 @@ export function exportarTabelaPDF({ titulo, subtitulo, colunas, linhas }) {
   doc.save(`${arquivo(titulo)}.pdf`);
 }
 
+// Baixa a arte do patrocinador para poder desenhá-la no PDF.
+function carregarImagem(url) {
+  return fetch(url, { mode: "cors" })
+    .then((resposta) => {
+      if (!resposta.ok) throw new Error("falha ao baixar");
+      return resposta.blob();
+    })
+    .then(
+      (blob) =>
+        new Promise((resolve, reject) => {
+          const leitor = new FileReader();
+          leitor.onload = () => {
+            const img = new Image();
+            img.onload = () =>
+              resolve({
+                dataUrl: leitor.result,
+                largura: img.naturalWidth,
+                altura: img.naturalHeight,
+                formato: blob.type.includes("png") ? "PNG" : "JPEG",
+              });
+            img.onerror = reject;
+            img.src = leitor.result;
+          };
+          leitor.onerror = reject;
+          leitor.readAsDataURL(blob);
+        }),
+    );
+}
+
 // Verso da folha: grade de áreas reservadas para anúncios de patrocinadores.
-function desenharVerso(doc, { largura, altura, margem, rgb, modelo, patrocinadores, anuncios }) {
+function desenharVerso(
+  doc,
+  { largura, altura, margem, rgb, modelo, patrocinadores = [], imagens = [], mapaImagens = {}, anuncios },
+) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(rgb[0], rgb[1], rgb[2]);
@@ -102,21 +134,38 @@ function desenharVerso(doc, { largura, altura, margem, rgb, modelo, patrocinador
   doc.text("PATROCINADORES", largura - margem, margem + 4, { align: "right" });
 
   const total = Math.max(2, anuncios);
-  const linhas = Math.ceil(total / 2);
+  const colunas = total >= 9 ? 3 : 2;
+  const linhas = Math.ceil(total / colunas);
   const topo = margem + 12;
   const espaco = 6;
   const larguraUtil = largura - margem * 2;
-  const larguraCelula = (larguraUtil - espaco) / 2;
+  const larguraCelula = (larguraUtil - espaco * (colunas - 1)) / colunas;
   const alturaCelula = (altura - topo - margem - espaco * (linhas - 1)) / linhas;
 
-  for (let i = 0; i < total; i += 1) {
-    const x = margem + (i % 2) * (larguraCelula + espaco);
-    const y = topo + Math.floor(i / 2) * (alturaCelula + espaco);
+  for (let i = 0; i < linhas * colunas; i += 1) {
+    const x = margem + (i % colunas) * (larguraCelula + espaco);
+    const y = topo + Math.floor(i / colunas) * (alturaCelula + espaco);
     doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
     doc.setLineWidth(0.3);
     if (typeof doc.setLineDashPattern === "function") doc.setLineDashPattern([1.6, 1.6], 0);
     doc.roundedRect(x, y, larguraCelula, alturaCelula, 2, 2);
     if (typeof doc.setLineDashPattern === "function") doc.setLineDashPattern([], 0);
+
+    const arte = imagens[i] ? mapaImagens[imagens[i]] : null;
+    if (arte) {
+      const escala = Math.min((larguraCelula - 3) / arte.largura, (alturaCelula - 3) / arte.altura);
+      const larguraArte = arte.largura * escala;
+      const alturaArte = arte.altura * escala;
+      doc.addImage(
+        arte.dataUrl,
+        arte.formato,
+        x + (larguraCelula - larguraArte) / 2,
+        y + (alturaCelula - alturaArte) / 2,
+        larguraArte,
+        alturaArte,
+      );
+      continue;
+    }
 
     const nome = patrocinadores[i];
     if (nome) {
@@ -132,8 +181,15 @@ function desenharVerso(doc, { largura, altura, margem, rgb, modelo, patrocinador
   }
 }
 
-export function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}, verso = null }) {
+export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}, verso = null }) {
   if (!cartelas.length) return;
+  const mapaImagens = {};
+  if (verso && verso.ativo && verso.imagens && verso.imagens.length) {
+    const carregadas = await Promise.all(verso.imagens.map((url) => carregarImagem(url).catch(() => null)));
+    verso.imagens.forEach((url, indice) => {
+      if (carregadas[indice]) mapaImagens[url] = carregadas[indice];
+    });
+  }
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const largura = doc.internal.pageSize.getWidth();
   const altura = doc.internal.pageSize.getHeight();
@@ -208,6 +264,8 @@ export function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}
         rgb,
         modelo,
         patrocinadores: verso.patrocinadores || [],
+        imagens: verso.imagens || [],
+        mapaImagens,
         anuncios: verso.anuncios || 4,
       });
     }
