@@ -90,7 +90,49 @@ export function exportarTabelaPDF({ titulo, subtitulo, colunas, linhas }) {
   doc.save(`${arquivo(titulo)}.pdf`);
 }
 
-export function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {} }) {
+// Verso da folha: grade de áreas reservadas para anúncios de patrocinadores.
+function desenharVerso(doc, { largura, altura, margem, rgb, modelo, patrocinadores, anuncios }) {
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+  doc.text(String(modelo.cabecalho || "BINGO ARENA").slice(0, 34), margem, margem + 4);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.setTextColor(120);
+  doc.text("PATROCINADORES", largura - margem, margem + 4, { align: "right" });
+
+  const total = Math.max(2, anuncios);
+  const linhas = Math.ceil(total / 2);
+  const topo = margem + 12;
+  const espaco = 6;
+  const larguraUtil = largura - margem * 2;
+  const larguraCelula = (larguraUtil - espaco) / 2;
+  const alturaCelula = (altura - topo - margem - espaco * (linhas - 1)) / linhas;
+
+  for (let i = 0; i < total; i += 1) {
+    const x = margem + (i % 2) * (larguraCelula + espaco);
+    const y = topo + Math.floor(i / 2) * (alturaCelula + espaco);
+    doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
+    doc.setLineWidth(0.3);
+    if (typeof doc.setLineDashPattern === "function") doc.setLineDashPattern([1.6, 1.6], 0);
+    doc.roundedRect(x, y, larguraCelula, alturaCelula, 2, 2);
+    if (typeof doc.setLineDashPattern === "function") doc.setLineDashPattern([], 0);
+
+    const nome = patrocinadores[i];
+    if (nome) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+      doc.text(String(nome).slice(0, 32), x + 4, y + 8);
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(160);
+    doc.text("Espaço para anúncio", x + larguraCelula / 2, y + alturaCelula / 2, { align: "center" });
+  }
+}
+
+export function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}, verso = null }) {
   if (!cartelas.length) return;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const largura = doc.internal.pageSize.getWidth();
@@ -101,10 +143,13 @@ export function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}
   const cor = modelo.cor_primaria || "#111111";
   const rgb = [parseInt(cor.slice(1, 3), 16) || 17, parseInt(cor.slice(3, 5), 16) || 17, parseInt(cor.slice(5, 7), 16) || 17];
 
-  cartelas.forEach((cartela, indice) => {
-    const porPagina = 2;
-    const posicao = indice % porPagina;
-    if (indice > 0 && posicao === 0) doc.addPage();
+  const folhas = [];
+  for (let i = 0; i < cartelas.length; i += 2) folhas.push(cartelas.slice(i, i + 2));
+
+  folhas.forEach((grupo, indiceFolha) => {
+    if (indiceFolha > 0) doc.addPage();
+
+    grupo.forEach((cartela, posicao) => {
     const x = margem + (posicao % 2) * (larguraCartela + 8);
     const y = margem + posicao * (alturaCartela + 10);
     const linhas = matrizDaCartela(cartela);
@@ -152,6 +197,20 @@ export function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}
     doc.setTextColor(90);
     doc.text(String(modelo.rodape || "Boa sorte!").slice(0, 46), x + 3, y + alturaCartela - 2);
     doc.text(`Cartela ${cartela.identificador}`, x + larguraCartela - 3, y + alturaCartela - 2, { align: "right" });
+    });
+
+    if (verso && verso.ativo) {
+      doc.addPage();
+      desenharVerso(doc, {
+        largura,
+        altura,
+        margem,
+        rgb,
+        modelo,
+        patrocinadores: verso.patrocinadores || [],
+        anuncios: verso.anuncios || 4,
+      });
+    }
   });
 
   doc.save(`${arquivo(titulo)}.pdf`);

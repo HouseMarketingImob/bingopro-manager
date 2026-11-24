@@ -2,16 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCheck, FileDown, Loader2, Printer, Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import EmptyState from "@/components/arena/EmptyState";
 import PageHeader from "@/components/arena/PageHeader";
 import CartelaPrint from "@/components/bingo/CartelaPrint";
+import PatrocinadoresPrint from "@/components/bingo/PatrocinadoresPrint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { cartelasParaImpressao, listarLotes, listarModelos, marcarCartelasImpressas, salvarModelo } from "@/lib/cartela-fns";
 import { exportarCartelasPDF } from "@/lib/exportar";
 import { listarEventos } from "@/lib/server-fns";
@@ -48,6 +50,9 @@ function ImpressaoPage() {
   const [logoUrl, setLogoUrl] = useState("");
   const [cor, setCor] = useState("#111111");
   const [bordas, setBordas] = useState(true);
+  const [versoAtivo, setVersoAtivo] = useState(true);
+  const [patrocinadoresTexto, setPatrocinadoresTexto] = useState("");
+  const [anunciosPorFolha, setAnunciosPorFolha] = useState(4);
   const [nomeModelo, setNomeModelo] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -84,6 +89,11 @@ function ImpressaoPage() {
 
   const itens = cartelas.data || [];
   const modelo = { cabecalho, rodape, logo_url: logoUrl, cor_primaria: cor, mostrar_bordas: bordas };
+  const patrocinadores = patrocinadoresTexto
+    .split("\n")
+    .map((nome) => nome.trim())
+    .filter(Boolean);
+  const verso = { ativo: versoAtivo, patrocinadores, anuncios: anunciosPorFolha };
   const paginas = [];
   for (let i = 0; i < itens.length; i += porPagina) paginas.push(itens.slice(i, i + porPagina));
 
@@ -96,6 +106,9 @@ function ImpressaoPage() {
     setLogoUrl(encontrado.logo_url || "");
     setCor(encontrado.cor_primaria || "#111111");
     setBordas(encontrado.mostrar_bordas !== false);
+    setVersoAtivo(encontrado.verso_ativo !== false);
+    setPatrocinadoresTexto(encontrado.patrocinadores || "");
+    setAnunciosPorFolha(encontrado.anuncios_por_folha || 4);
   };
 
   const confirmarImpressao = async () => {
@@ -114,7 +127,18 @@ function ImpressaoPage() {
     setSalvando(true);
     try {
       await salvar({
-        data: { nome: nomeModelo, cartelas_por_pagina: porPagina, cabecalho, rodape, logo_url: logoUrl, cor_primaria: cor, mostrar_bordas: bordas },
+        data: {
+          nome: nomeModelo,
+          cartelas_por_pagina: porPagina,
+          cabecalho,
+          rodape,
+          logo_url: logoUrl,
+          cor_primaria: cor,
+          mostrar_bordas: bordas,
+          verso_ativo: versoAtivo,
+          patrocinadores: patrocinadoresTexto,
+          anuncios_por_folha: anunciosPorFolha,
+        },
       });
       toast.success("Modelo salvo.");
       setNomeModelo("");
@@ -225,6 +249,45 @@ function ImpressaoPage() {
               <Switch checked={bordas} onCheckedChange={setBordas} />
             </label>
 
+            <label className="flex items-center justify-between rounded-md border border-border bg-secondary/30 px-3 py-2.5 text-sm">
+              <span className="text-foreground">Verso com anúncios</span>
+              <Switch checked={versoAtivo} onCheckedChange={setVersoAtivo} />
+            </label>
+
+            {versoAtivo && (
+              <div className="space-y-3 rounded-md border border-border bg-secondary/20 p-3">
+                <p className="arena-label">Patrocinadores</p>
+                <div className="space-y-1.5">
+                  <Label>Áreas por folha</Label>
+                  <Select value={String(anunciosPorFolha)} onValueChange={(valor) => setAnunciosPorFolha(Number(valor))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[2, 4, 6].map((qtd) => (
+                        <SelectItem key={qtd} value={String(qtd)}>
+                          {qtd} anúncios
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="patrocinadores">Nomes (um por linha, opcional)</Label>
+                  <Textarea
+                    id="patrocinadores"
+                    rows={4}
+                    value={patrocinadoresTexto}
+                    onChange={(e) => setPatrocinadoresTexto(e.target.value)}
+                    placeholder={"Padaria do Zé\nAuto Peças Silva"}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  As áreas em branco ficam prontas para receber os anúncios.
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1.5 border-t border-border pt-3">
               <Label>Modelos salvos</Label>
               <Select onValueChange={aplicarModelo}>
@@ -251,7 +314,7 @@ function ImpressaoPage() {
               variant="secondary"
               className="w-full gap-2"
               disabled={!itens.length}
-              onClick={() => exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo })}
+              onClick={() => exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo, verso })}
             >
               <FileDown className="h-4 w-4" /> Baixar PDF
             </Button>
@@ -262,7 +325,7 @@ function ImpressaoPage() {
           <div className="no-print mb-3 flex items-center justify-between text-xs text-muted-foreground">
             <span className="arena-label">Pré-visualização A4</span>
             <span>
-              {itens.length} cartelas · {paginas.length} página(s)
+              {itens.length} cartelas · {paginas.length} folha(s){versoAtivo ? " · frente e verso" : ""}
             </span>
           </div>
 
@@ -285,17 +348,26 @@ function ImpressaoPage() {
             <div className="max-h-[72vh] overflow-auto rounded-md bg-[#0a0d12] p-3">
               <div className="print-area space-y-4">
                 {paginas.map((grupo, indice) => (
-                  <div
-                    key={indice}
-                    className="print-sheet mx-auto bg-white shadow-lg"
-                    style={{ width: "210mm", minHeight: "297mm", padding: "8mm" }}
-                  >
-                    <div className={cn("grid gap-[4mm]", COLUNAS_PAGINA[porPagina] || "grid-cols-2")}>
-                      {grupo.map((cartela) => (
-                        <CartelaPrint key={cartela.id} cartela={cartela} modelo={modelo} />
-                      ))}
+                  <Fragment key={indice}>
+                    <div
+                      className="print-sheet mx-auto bg-white shadow-lg"
+                      style={{ width: "210mm", minHeight: "297mm", padding: "8mm" }}
+                    >
+                      <div className={cn("grid gap-[4mm]", COLUNAS_PAGINA[porPagina] || "grid-cols-2")}>
+                        {grupo.map((cartela) => (
+                          <CartelaPrint key={cartela.id} cartela={cartela} modelo={modelo} />
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                    {versoAtivo && (
+                      <div
+                        className="print-sheet mx-auto bg-white shadow-lg"
+                        style={{ width: "210mm", minHeight: "297mm", padding: "8mm" }}
+                      >
+                        <PatrocinadoresPrint modelo={modelo} patrocinadores={patrocinadores} anuncios={anunciosPorFolha} />
+                      </div>
+                    )}
+                  </Fragment>
                 ))}
               </div>
             </div>

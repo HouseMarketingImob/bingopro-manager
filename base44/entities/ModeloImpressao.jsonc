@@ -29,6 +29,17 @@
     "padrao": {
       "type": "boolean",
       "default": false
+    },
+    "verso_ativo": {
+      "type": "boolean",
+      "default": true
+    },
+    "patrocinadores": {
+      "type": "string"
+    },
+    "anuncios_por_folha": {
+      "type": "number",
+      "default": 4
     }
   },
   "required": [
