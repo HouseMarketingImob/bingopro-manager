@@ -1,0 +1,86 @@
+{
+  "name": "BolaSorteada",
+  "type": "object",
+  "properties": {
+    "partida_id": {
+      "type": "string"
+    },
+    "numero": {
+      "type": "number"
+    },
+    "letra": {
+      "type": "string"
+    },
+    "ordem": {
+      "type": "number"
+    },
+    "manual": {
+      "type": "boolean",
+      "default": false
+    },
+    "desfeita": {
+      "type": "boolean",
+      "default": false
+    },
+    "sorteado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "operador_nome": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "partida_id",
+    "numero"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

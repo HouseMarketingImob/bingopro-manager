@@ -1,0 +1,119 @@
+{
+  "name": "Cartela",
+  "type": "object",
+  "properties": {
+    "evento_id": {
+      "type": "string"
+    },
+    "lote_id": {
+      "type": "string"
+    },
+    "partida_id": {
+      "type": "string"
+    },
+    "numero": {
+      "type": "number"
+    },
+    "identificador": {
+      "type": "string"
+    },
+    "b": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "i": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "n": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "g": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "o": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "centro_livre": {
+      "type": "boolean",
+      "default": true
+    },
+    "assinatura": {
+      "type": "string"
+    },
+    "impressa": {
+      "type": "boolean",
+      "default": false
+    },
+    "impressa_em": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "evento_id",
+    "identificador"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

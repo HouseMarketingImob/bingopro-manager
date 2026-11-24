@@ -1,0 +1,307 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { CheckCheck, FileDown, Loader2, Printer, Save } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import EmptyState from "@/components/arena/EmptyState";
+import PageHeader from "@/components/arena/PageHeader";
+import CartelaPrint from "@/components/bingo/CartelaPrint";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { cartelasParaImpressao, listarLotes, listarModelos, marcarCartelasImpressas, salvarModelo } from "@/lib/cartela-fns";
+import { exportarCartelasPDF } from "@/lib/exportar";
+import { listarEventos } from "@/lib/server-fns";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authed/_shell/impressao")({
+  head: () => ({ meta: [{ title: "Impressão · Bingo Arena" }] }),
+  loader: () => listarEventos(),
+  validateSearch: (search) => ({
+    evento: typeof search.evento === "string" ? search.evento : undefined,
+    lote: typeof search.lote === "string" ? search.lote : undefined,
+    cartela: typeof search.cartela === "string" ? search.cartela : undefined,
+  }),
+  component: ImpressaoPage,
+});
+
+const COLUNAS_PAGINA = { 1: "grid-cols-1", 2: "grid-cols-2", 4: "grid-cols-2", 6: "grid-cols-2", 9: "grid-cols-3" };
+
+function ImpressaoPage() {
+  const eventos = Route.useLoaderData();
+  const search = Route.useSearch();
+  const buscarCartelas = useServerFn(cartelasParaImpressao);
+  const buscarLotes = useServerFn(listarLotes);
+  const buscarModelos = useServerFn(listarModelos);
+  const marcarImpressas = useServerFn(marcarCartelasImpressas);
+  const salvar = useServerFn(salvarModelo);
+
+  const [eventoId, setEventoId] = useState(search.evento || eventos[0]?.id || "");
+  const [loteId, setLoteId] = useState(search.lote || "todos");
+  const [cartelaFiltro, setCartelaFiltro] = useState(search.cartela || "");
+  const [porPagina, setPorPagina] = useState(4);
+  const [cabecalho, setCabecalho] = useState("BINGO ARENA");
+  const [rodape, setRodape] = useState("Boa sorte!");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [cor, setCor] = useState("#111111");
+  const [bordas, setBordas] = useState(true);
+  const [nomeModelo, setNomeModelo] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    if (search.evento) setEventoId(search.evento);
+    if (search.lote) setLoteId(search.lote);
+    setCartelaFiltro(search.cartela || "");
+  }, [search.evento, search.lote, search.cartela]);
+
+  const { data: lotes = [] } = useQuery({
+    queryKey: ["lotes", eventoId],
+    queryFn: () => buscarLotes({ data: { evento_id: eventoId || undefined } }),
+    enabled: Boolean(eventoId),
+  });
+
+  const { data: modelos = [], refetch: recarregarModelos } = useQuery({
+    queryKey: ["modelos-impressao"],
+    queryFn: () => buscarModelos(),
+  });
+
+  const cartelas = useQuery({
+    queryKey: ["cartelas-impressao", eventoId, loteId, cartelaFiltro],
+    queryFn: () =>
+      buscarCartelas({
+        data: {
+          evento_id: eventoId || undefined,
+          lote_id: loteId === "todos" ? undefined : loteId,
+          identificador: cartelaFiltro || undefined,
+          limite: 120,
+        },
+      }),
+    enabled: Boolean(eventoId),
+  });
+
+  const itens = cartelas.data || [];
+  const modelo = { cabecalho, rodape, logo_url: logoUrl, cor_primaria: cor, mostrar_bordas: bordas };
+  const paginas = [];
+  for (let i = 0; i < itens.length; i += porPagina) paginas.push(itens.slice(i, i + porPagina));
+
+  const aplicarModelo = (id) => {
+    const encontrado = modelos.find((m) => m.id === id);
+    if (!encontrado) return;
+    setPorPagina(encontrado.cartelas_por_pagina || 4);
+    setCabecalho(encontrado.cabecalho || "BINGO ARENA");
+    setRodape(encontrado.rodape || "Boa sorte!");
+    setLogoUrl(encontrado.logo_url || "");
+    setCor(encontrado.cor_primaria || "#111111");
+    setBordas(encontrado.mostrar_bordas !== false);
+  };
+
+  const confirmarImpressao = async () => {
+    if (!itens.length) return;
+    try {
+      await marcarImpressas({ data: { ids: itens.slice(0, 500).map((c) => c.id) } });
+      await cartelas.refetch();
+      toast.success("Cartelas marcadas como impressas.");
+    } catch (erro) {
+      toast.error(erro?.message || "Não foi possível registrar a impressão.");
+    }
+  };
+
+  const gravarModelo = async () => {
+    if (!nomeModelo.trim()) return toast.error("Dê um nome ao modelo.");
+    setSalvando(true);
+    try {
+      await salvar({
+        data: { nome: nomeModelo, cartelas_por_pagina: porPagina, cabecalho, rodape, logo_url: logoUrl, cor_primaria: cor, mostrar_bordas: bordas },
+      });
+      toast.success("Modelo salvo.");
+      setNomeModelo("");
+      recarregarModelos();
+    } catch (erro) {
+      toast.error(erro?.message || "Não foi possível salvar o modelo.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Impressão"
+        subtitle="Layouts próprios para papel A4, com pré-visualização antes de imprimir."
+        actions={
+          <>
+            <Button variant="secondary" className="gap-2" disabled={!itens.length} onClick={confirmarImpressao}>
+              <CheckCheck className="h-4 w-4" /> Marcar impressas
+            </Button>
+            <Button className="gap-2" disabled={!itens.length} onClick={() => window.print()}>
+              <Printer className="h-4 w-4" /> Imprimir
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+        <section className="arena-panel no-print h-fit p-4 sm:p-5">
+          <p className="arena-label">Configuração</p>
+          <div className="mt-3 space-y-3">
+            <div className="space-y-1.5">
+              <Label>Evento</Label>
+              <Select value={eventoId} onValueChange={setEventoId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione" />
+                </SelectTrigger>
+                <SelectContent>
+                  {eventos.map((evento) => (
+                    <SelectItem key={evento.id} value={evento.id}>
+                      {evento.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Lote</Label>
+              <Select value={loteId} onValueChange={setLoteId}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os lotes</SelectItem>
+                  {lotes.map((lote) => (
+                    <SelectItem key={lote.id} value={lote.id}>
+                      {lote.prefixo}
+                      {String(lote.primeiro_numero).padStart(4, "0")} – {lote.prefixo}
+                      {String(lote.ultimo_numero).padStart(4, "0")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Cartelas por folha</Label>
+              <Select value={String(porPagina)} onValueChange={(valor) => setPorPagina(Number(valor))}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[1, 2, 4, 6, 9].map((qtd) => (
+                    <SelectItem key={qtd} value={String(qtd)}>
+                      {qtd} por folha
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cabecalho">Cabeçalho</Label>
+              <Input id="cabecalho" value={cabecalho} onChange={(e) => setCabecalho(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="rodape">Rodapé</Label>
+              <Input id="rodape" value={rodape} onChange={(e) => setRodape(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="logo">Logotipo (URL)</Label>
+              <Input id="logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://…" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cor">Cor das bordas e cabeçalho</Label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="cor"
+                  type="color"
+                  value={cor}
+                  onChange={(e) => setCor(e.target.value)}
+                  className="h-11 w-14 cursor-pointer rounded-md border border-border bg-secondary"
+                />
+                <Input value={cor} onChange={(e) => setCor(e.target.value)} className="h-11 font-mono" />
+              </div>
+            </div>
+            <label className="flex items-center justify-between rounded-md border border-border bg-secondary/30 px-3 py-2.5 text-sm">
+              <span className="text-foreground">Bordas nas cartelas</span>
+              <Switch checked={bordas} onCheckedChange={setBordas} />
+            </label>
+
+            <div className="space-y-1.5 border-t border-border pt-3">
+              <Label>Modelos salvos</Label>
+              <Select onValueChange={aplicarModelo}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Aplicar modelo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {modelos.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="flex gap-2 pt-1">
+                <Input value={nomeModelo} onChange={(e) => setNomeModelo(e.target.value)} placeholder="Nome do modelo" />
+                <Button variant="secondary" size="icon" aria-label="Salvar modelo" onClick={gravarModelo} disabled={salvando}>
+                  <Save className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <Button
+              variant="secondary"
+              className="w-full gap-2"
+              disabled={!itens.length}
+              onClick={() => exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo })}
+            >
+              <FileDown className="h-4 w-4" /> Baixar PDF
+            </Button>
+          </div>
+        </section>
+
+        <section className="arena-panel p-3 sm:p-4">
+          <div className="no-print mb-3 flex items-center justify-between text-xs text-muted-foreground">
+            <span className="arena-label">Pré-visualização A4</span>
+            <span>
+              {itens.length} cartelas · {paginas.length} página(s)
+            </span>
+          </div>
+
+          {cartelaFiltro && (
+            <div className="no-print mb-3 flex items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-primary">
+              <span>Imprimindo apenas a cartela {cartelaFiltro}</span>
+              <button type="button" onClick={() => setCartelaFiltro("")} className="font-semibold underline">
+                Mostrar todas
+              </button>
+            </div>
+          )}
+
+          {cartelas.isLoading ? (
+            <div className="grid place-items-center py-16 text-muted-foreground">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          ) : itens.length === 0 ? (
+            <EmptyState icon={Printer} title="Nenhuma cartela para imprimir" description="Gere cartelas para este evento ou selecione outro lote." />
+          ) : (
+            <div className="max-h-[72vh] overflow-auto rounded-md bg-[#0a0d12] p-3">
+              <div className="print-area space-y-4">
+                {paginas.map((grupo, indice) => (
+                  <div
+                    key={indice}
+                    className="print-sheet mx-auto bg-white shadow-lg"
+                    style={{ width: "210mm", minHeight: "297mm", padding: "8mm" }}
+                  >
+                    <div className={cn("grid gap-[4mm]", COLUNAS_PAGINA[porPagina] || "grid-cols-2")}>
+                      {grupo.map((cartela) => (
+                        <CartelaPrint key={cartela.id} cartela={cartela} modelo={modelo} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

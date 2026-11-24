@@ -1,0 +1,302 @@
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowLeft, CirclePlay, Dices, Maximize2, Minimize2, Pause, Play, RotateCcw, Square } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import ConfirmDialog from "@/components/arena/ConfirmDialog";
+import LastBallStage from "@/components/arena/LastBallStage";
+import MasterGrid from "@/components/arena/MasterGrid";
+import StatusBadge from "@/components/arena/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { STATUS_PARTIDA, formatarBola } from "@/lib/bingo";
+import { alterarStatusPartida, desfazerSorteio, obterOperacao, sortearBola } from "@/lib/sorteio-fns";
+
+export const Route = createFileRoute("/_authed/sorteio/$partidaId")({
+  head: () => ({ meta: [{ title: "Operação de sorteio · Bingo Arena" }] }),
+  loader: ({ params }) => obterOperacao({ data: { partida_id: params.partidaId } }),
+  component: PainelSorteioPage,
+});
+
+function PainelSorteioPage() {
+  const dados = Route.useLoaderData();
+  const sortear = useServerFn(sortearBola);
+  const desfazer = useServerFn(desfazerSorteio);
+  const alterarStatus = useServerFn(alterarStatusPartida);
+
+  const [partida, setPartida] = useState(dados.partida);
+  const [bolas, setBolas] = useState(dados.bolas);
+  const [auto, setAuto] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [telaCheia, setTelaCheia] = useState(false);
+  const [encerrarAberto, setEncerrarAberto] = useState(false);
+
+  const somenteLeitura = dados.perfil === "consulta";
+  const encerrada = partida.status === "encerrada";
+  const pausada = partida.status === "pausada";
+  const sorteados = bolas.map((b) => b.numero);
+  const ultima = sorteados.length ? sorteados[sorteados.length - 1] : null;
+  const podeSortear = !somenteLeitura && !encerrada && !pausada && bolas.length < 75;
+
+  const sortearRef = useRef(null);
+
+  const executarSorteio = useCallback(
+    async (numero) => {
+      if (somenteLeitura) return;
+      if (encerrada || pausada) {
+        setAuto(false);
+        return;
+      }
+      setOcupado(true);
+      try {
+        const resultado = await sortear({ data: { partida_id: partida.id, numero } });
+        setBolas((atuais) => [
+          ...atuais,
+          { id: `local-${resultado.numero}`, numero: resultado.numero, letra: resultado.letra, ordem: resultado.ordem, sorteado_em: resultado.sorteado_em },
+        ]);
+        setPartida((atual) => ({ ...atual, status: "em_andamento", bolas_sorteadas: resultado.ordem, ultima_bola: resultado.numero }));
+      } catch (erro) {
+        toast.error(erro?.message || "Não foi possível sortear.");
+      } finally {
+        setOcupado(false);
+      }
+    },
+    [encerrada, pausada, partida.id, somenteLeitura, sortear],
+  );
+
+  useEffect(() => {
+    sortearRef.current = executarSorteio;
+  }, [executarSorteio]);
+
+  useEffect(() => {
+    if (!auto) return undefined;
+    const timer = setInterval(() => sortearRef.current?.(), 4000);
+    return () => clearInterval(timer);
+  }, [auto]);
+
+  useEffect(() => {
+    if (!podeSortear) setAuto(false);
+  }, [podeSortear]);
+
+  useEffect(() => {
+    const aoMudar = () => setTelaCheia(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", aoMudar);
+    return () => document.removeEventListener("fullscreenchange", aoMudar);
+  }, []);
+
+  useEffect(() => {
+    const aoTeclar = (evento) => {
+      if (evento.code !== "Space") return;
+      const alvo = document.activeElement?.tagName;
+      if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(alvo)) return;
+      evento.preventDefault();
+      sortearRef.current?.();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, []);
+
+  const alternarTelaCheia = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      toast.error("O navegador não permitiu tela cheia.");
+    }
+  };
+
+  const executarDesfazer = async () => {
+    if (somenteLeitura || encerrada) return;
+    setOcupado(true);
+    try {
+      const resultado = await desfazer({ data: { partida_id: partida.id } });
+      setBolas((atuais) => atuais.slice(0, -1));
+      setPartida((atual) => ({ ...atual, bolas_sorteadas: resultado.restantes }));
+      toast.success(`Bola ${resultado.letra}-${formatarBola(resultado.numero)} desfeita.`);
+    } catch (erro) {
+      toast.error(erro?.message || "Não foi possível desfazer.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const mudarStatus = async (acao) => {
+    try {
+      const atualizada = await alterarStatus({ data: { partida_id: partida.id, acao } });
+      setPartida((atual) => ({ ...atual, status: atualizada.status }));
+      if (acao === "pausar" || acao === "encerrar") setAuto(false);
+      toast.success(acao === "pausar" ? "Partida pausada." : acao === "retomar" ? "Partida retomada." : "Partida encerrada.");
+    } catch (erro) {
+      toast.error(erro?.message || "Não foi possível alterar o status.");
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#080B10]">
+      <header className="flex flex-wrap items-center gap-3 border-b border-border bg-[#0B0E14]/90 px-3 py-2.5 sm:px-5">
+        <Button asChild size="icon" variant="ghost" aria-label="Voltar">
+          <Link to="/sorteio">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </Button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-base font-bold text-foreground sm:text-lg">{partida.nome}</p>
+          <p className="truncate text-xs text-muted-foreground">{partida.evento_nome}</p>
+        </div>
+        <StatusBadge status={partida.status} label={STATUS_PARTIDA[partida.status]} />
+        <div className="flex items-center gap-1.5">
+          <Button size="icon" variant="ghost" aria-label="Tela cheia" onClick={alternarTelaCheia}>
+            {telaCheia ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+          </Button>
+        </div>
+      </header>
+
+      <main className="flex-1 px-3 pb-32 pt-3 sm:px-5 lg:pb-4">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,34fr)_minmax(0,66fr)]">
+          <div className="flex flex-col gap-3">
+            <LastBallStage
+              numero={ultima}
+              sorteados={bolas.length}
+              restantes={75 - bolas.length}
+              statusLabel={STATUS_PARTIDA[partida.status]}
+              className="min-h-[260px] flex-1"
+            />
+
+            {!somenteLeitura && (
+              <div className="arena-panel flex items-center justify-between p-3">
+                <div>
+                  <p className="font-display text-sm font-semibold text-foreground">Sorteio automático</p>
+                  <p className="text-[11px] text-muted-foreground">Uma bola a cada 4 segundos</p>
+                </div>
+                <Switch checked={auto} onCheckedChange={setAuto} disabled={!podeSortear} aria-label="Sorteio automático" />
+              </div>
+            )}
+
+            {!somenteLeitura && (
+              <div className="hidden gap-2 lg:flex">
+                <Button
+                  size="lg"
+                  className="h-16 flex-1 gap-2 font-display text-base font-bold uppercase tracking-wide"
+                  disabled={!podeSortear || ocupado}
+                  onClick={() => executarSorteio()}
+                >
+                  <CirclePlay className="h-5 w-5" /> Sortear próxima bola
+                </Button>
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  className="h-16 w-16"
+                  aria-label="Desfazer último sorteio"
+                  disabled={!bolas.length || encerrada || somenteLeitura || ocupado}
+                  onClick={executarDesfazer}
+                >
+                  <RotateCcw className="h-5 w-5" />
+                </Button>
+              </div>
+            )}
+
+            {!somenteLeitura && (
+              <div className="flex gap-2">
+                {partida.status === "em_andamento" ? (
+                  <Button variant="secondary" className="h-11 flex-1 gap-2" onClick={() => mudarStatus("pausar")}>
+                    <Pause className="h-4 w-4" /> Pausar
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    className="h-11 flex-1 gap-2"
+                    disabled={encerrada}
+                    onClick={() => mudarStatus("retomar")}
+                  >
+                    <Play className="h-4 w-4" /> Continuar
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  className="h-11 flex-1 gap-2 text-destructive"
+                  disabled={encerrada}
+                  onClick={() => setEncerrarAberto(true)}
+                >
+                  <Square className="h-4 w-4" /> Encerrar
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="arena-panel p-3 sm:p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="arena-label">Grade 75 bolas · seleção manual</p>
+              <span className="rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-display text-[11px] font-semibold text-primary">
+                {bolas.length}/75
+              </span>
+            </div>
+            <MasterGrid
+              sorteados={sorteados}
+              onPick={podeSortear ? (numero) => executarSorteio(numero) : undefined}
+              className="mx-auto max-w-2xl"
+            />
+          </div>
+        </div>
+
+        <section className="arena-panel mt-3 p-3 sm:p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="arena-label">Histórico de sorteios</p>
+            <span className="text-[11px] text-muted-foreground">Tecla espaço sorteia</span>
+          </div>
+          {bolas.length === 0 ? (
+            <p className="py-3 text-sm text-muted-foreground">Nenhuma bola sorteada ainda.</p>
+          ) : (
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {bolas.map((bola, indice) => (
+                <div
+                  key={bola.id || `${bola.numero}-${indice}`}
+                  className="shrink-0 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-center"
+                >
+                  <p className="text-[9px] leading-none text-muted-foreground">{indice + 1}º</p>
+                  <p className="tabular font-display text-sm font-bold text-primary">
+                    {bola.letra}-{formatarBola(bola.numero)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      {!somenteLeitura && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-[#0B0E14]/95 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
+          <div className="flex gap-2">
+            <Button
+              size="lg"
+              className="h-[60px] flex-1 gap-2 font-display text-base font-bold uppercase tracking-wide"
+              disabled={!podeSortear || ocupado}
+              onClick={() => executarSorteio()}
+            >
+              <Dices className="h-5 w-5" /> Sortear próxima bola
+            </Button>
+            <Button
+              size="icon"
+              variant="secondary"
+              className="h-[60px] w-[60px]"
+              aria-label="Desfazer último sorteio"
+              disabled={!bolas.length || encerrada || ocupado}
+              onClick={executarDesfazer}
+            >
+              <RotateCcw className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={encerrarAberto}
+        onOpenChange={setEncerrarAberto}
+        title="Encerrar a partida?"
+        description="Após encerrar, não será possível sortear nem desfazer bolas. O histórico permanece disponível para conferência e relatórios."
+        confirmLabel="Encerrar partida"
+        destructive
+        onConfirm={() => mudarStatus("encerrar")}
+      />
+    </div>
+  );
+}

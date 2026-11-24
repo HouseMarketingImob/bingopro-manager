@@ -1,0 +1,73 @@
+{
+  "name": "Auditoria",
+  "type": "object",
+  "properties": {
+    "usuario_nome": {
+      "type": "string"
+    },
+    "usuario_email": {
+      "type": "string"
+    },
+    "acao": {
+      "type": "string"
+    },
+    "entidade": {
+      "type": "string"
+    },
+    "entidade_id": {
+      "type": "string"
+    },
+    "evento_id": {
+      "type": "string"
+    },
+    "partida_id": {
+      "type": "string"
+    },
+    "detalhes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "acao"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

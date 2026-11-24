@@ -1,0 +1,88 @@
+import { COLUNAS, matrizDaCartela } from "@/lib/bingo";
+import { cn } from "@/lib/utils";
+
+// Layout independente da interface: fundo branco, cores sólidas, legível em impressão.
+export default function CartelaPrint({ cartela, modelo = {}, className }) {
+  const cor = modelo.cor_primaria || "#111111";
+  const linhas = matrizDaCartela(cartela);
+  const comBorda = modelo.mostrar_bordas !== false;
+
+  return (
+    <div
+      className={cn("flex flex-col bg-white text-black", className)}
+      style={{
+        border: comBorda ? `1.4px solid ${cor}` : "none",
+        borderRadius: "2mm",
+        padding: "3mm",
+        breakInside: "avoid",
+      }}
+    >
+      <div className="flex items-center justify-between gap-2" style={{ borderBottom: `1px solid ${cor}33`, paddingBottom: "1.5mm" }}>
+        <div className="flex min-w-0 items-center gap-2">
+          {modelo.logo_url ? <img src={modelo.logo_url} alt="" style={{ height: "7mm", objectFit: "contain" }} /> : null}
+          <span
+            className="truncate"
+            style={{ fontFamily: "'Chakra Petch', sans-serif", fontWeight: 700, fontSize: "8.5pt", color: cor }}
+          >
+            {modelo.cabecalho || "BINGO ARENA"}
+          </span>
+        </div>
+        <span style={{ fontFamily: "'Chakra Petch', sans-serif", fontWeight: 700, fontSize: "10pt" }}>
+          {cartela.identificador}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-5" style={{ marginTop: "2mm", gap: "0.7mm" }}>
+        {COLUNAS.map((coluna) => (
+          <div
+            key={coluna.letra}
+            style={{
+              backgroundColor: cor,
+              color: "#ffffff",
+              textAlign: "center",
+              fontFamily: "'Chakra Petch', sans-serif",
+              fontWeight: 700,
+              fontSize: "9pt",
+              padding: "0.8mm 0",
+              borderRadius: "1mm",
+            }}
+          >
+            {coluna.letra}
+          </div>
+        ))}
+        {linhas.map((linha, r) =>
+          linha.map((valor, c) => {
+            const livre = valor === null;
+            return (
+              <div
+                key={`${r}-${c}`}
+                style={{
+                  border: `0.8px solid ${cor}55`,
+                  borderRadius: "1mm",
+                  aspectRatio: "1 / 0.92",
+                  display: "grid",
+                  placeItems: "center",
+                  fontFamily: "'Chakra Petch', sans-serif",
+                  fontWeight: 700,
+                  fontSize: livre ? "5pt" : "12pt",
+                  letterSpacing: livre ? "0.4px" : 0,
+                  color: livre ? "#666666" : "#000000",
+                }}
+              >
+                {livre ? "LIVRE" : valor}
+              </div>
+            );
+          }),
+        )}
+      </div>
+
+      <div
+        className="flex items-center justify-between gap-2"
+        style={{ marginTop: "2mm", fontSize: "6pt", color: "#555555" }}
+      >
+        <span className="truncate">{modelo.rodape || "Boa sorte!"}</span>
+        <span>Cartela {cartela.identificador}</span>
+      </div>
+    </div>
+  );
+}

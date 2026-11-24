@@ -1,0 +1,117 @@
+{
+  "name": "Partida",
+  "type": "object",
+  "properties": {
+    "evento_id": {
+      "type": "string"
+    },
+    "evento_nome": {
+      "type": "string"
+    },
+    "nome": {
+      "type": "string"
+    },
+    "numero": {
+      "type": "number"
+    },
+    "data_inicio": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aguardando",
+        "em_andamento",
+        "pausada",
+        "encerrada"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "aguardando"
+    },
+    "padrao_principal": {
+      "type": "string"
+    },
+    "total_cartelas": {
+      "type": "number"
+    },
+    "bolas_sorteadas": {
+      "type": "number"
+    },
+    "ultima_bola": {
+      "type": "number"
+    },
+    "ultima_bola_letra": {
+      "type": "string"
+    },
+    "iniciada_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "encerrada_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "observacoes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "evento_id",
+    "nome"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

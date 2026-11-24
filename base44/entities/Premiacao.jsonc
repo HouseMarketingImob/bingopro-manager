@@ -1,0 +1,119 @@
+{
+  "name": "Premiacao",
+  "type": "object",
+  "properties": {
+    "evento_id": {
+      "type": "string"
+    },
+    "partida_id": {
+      "type": "string"
+    },
+    "nome": {
+      "type": "string"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "valor": {
+      "type": "string"
+    },
+    "padrao": {
+      "type": "string",
+      "enum": [
+        "linha",
+        "coluna",
+        "diagonal",
+        "quatro_cantos",
+        "cartela_cheia",
+        "personalizado"
+      ],
+      "enumColors": [
+        "blue",
+        "cyan",
+        "purple",
+        "yellow",
+        "green",
+        "pink"
+      ],
+      "default": "linha"
+    },
+    "celulas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ganhadores_qtd": {
+      "type": "number",
+      "default": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ativa",
+        "inativa"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "ativa"
+    },
+    "ordem": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "evento_id",
+    "nome"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

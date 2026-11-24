@@ -1,0 +1,86 @@
+{
+  "name": "ModeloImpressao",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string"
+    },
+    "cartelas_por_pagina": {
+      "type": "number",
+      "default": 4
+    },
+    "cabecalho": {
+      "type": "string"
+    },
+    "rodape": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "cor_primaria": {
+      "type": "string",
+      "default": "#111111"
+    },
+    "mostrar_bordas": {
+      "type": "boolean",
+      "default": true
+    },
+    "padrao": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "nome"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

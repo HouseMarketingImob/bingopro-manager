@@ -13,6 +13,8 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			arena: { ink: '#0B0E14', surface: '#151A23', line: '#232D3F', muted: '#8A96A8' },
+  			ball: { b: '#00F0FF', i: '#00E599', n: '#FFB020', g: '#A78BFA', o: '#FB7185' },
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

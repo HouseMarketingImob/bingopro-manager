@@ -1,0 +1,96 @@
+{
+  "name": "Conferencia",
+  "type": "object",
+  "properties": {
+    "partida_id": {
+      "type": "string"
+    },
+    "cartela_id": {
+      "type": "string"
+    },
+    "cartela_identificador": {
+      "type": "string"
+    },
+    "padrao": {
+      "type": "string"
+    },
+    "marcados": {
+      "type": "number"
+    },
+    "total": {
+      "type": "number"
+    },
+    "faltantes": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "vencedor": {
+      "type": "boolean"
+    },
+    "operador_nome": {
+      "type": "string"
+    },
+    "registrado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ganhador_registrado": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "cartela_identificador"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

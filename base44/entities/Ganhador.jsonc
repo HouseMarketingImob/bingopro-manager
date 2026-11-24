@@ -1,0 +1,98 @@
+{
+  "name": "Ganhador",
+  "type": "object",
+  "properties": {
+    "partida_id": {
+      "type": "string"
+    },
+    "evento_id": {
+      "type": "string"
+    },
+    "cartela_id": {
+      "type": "string"
+    },
+    "cartela_identificador": {
+      "type": "string"
+    },
+    "premiacao_id": {
+      "type": "string"
+    },
+    "premiacao_nome": {
+      "type": "string"
+    },
+    "nome_ganhador": {
+      "type": "string"
+    },
+    "documento": {
+      "type": "string"
+    },
+    "padrao": {
+      "type": "string"
+    },
+    "registrado_por": {
+      "type": "string"
+    },
+    "registrado_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validado": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "partida_id",
+    "cartela_identificador",
+    "nome_ganhador"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
