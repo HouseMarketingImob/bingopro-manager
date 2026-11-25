@@ -1,16 +1,18 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, CirclePlay, Dices, Maximize2, Minimize2, Pause, Play, RotateCcw, Square } from "lucide-react";
+import { ArrowLeft, CirclePlay, Dices, Maximize2, Minimize2, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import CartelasResumo from "@/components/arena/CartelasResumo";
 import ConfirmDialog from "@/components/arena/ConfirmDialog";
+import { Input } from "@/components/ui/input";
 import LastBallStage from "@/components/arena/LastBallStage";
 import MasterGrid from "@/components/arena/MasterGrid";
 import StatusBadge from "@/components/arena/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { STATUS_PARTIDA, formatarBola } from "@/lib/bingo";
-import { alterarStatusPartida, desfazerSorteio, obterOperacao, sortearBola } from "@/lib/sorteio-fns";
+import { STATUS_PARTIDA, formatarBola, letraDaBola } from "@/lib/bingo";
+import { alterarStatusPartida, desfazerSorteio, obterOperacao, resumoCartelas, sortearBola } from "@/lib/sorteio-fns";
 
 export const Route = createFileRoute("/_authed/sorteio/$partidaId")({
   head: () => ({ meta: [{ title: "Operação de sorteio · Bingo Arena" }] }),
@@ -22,6 +24,7 @@ function PainelSorteioPage() {
   const dados = Route.useLoaderData();
   const sortear = useServerFn(sortearBola);
   const desfazer = useServerFn(desfazerSorteio);
+  const buscarResumo = useServerFn(resumoCartelas);
   const alterarStatus = useServerFn(alterarStatusPartida);
 
   const [partida, setPartida] = useState(dados.partida);
@@ -30,6 +33,10 @@ function PainelSorteioPage() {
   const [ocupado, setOcupado] = useState(false);
   const [telaCheia, setTelaCheia] = useState(false);
   const [encerrarAberto, setEncerrarAberto] = useState(false);
+  const [resumo, setResumo] = useState(dados.resumo);
+  const [entrada, setEntrada] = useState("");
+  const [remover, setRemover] = useState(null);
+  const entradaRef = useRef(null);
 
   const somenteLeitura = dados.perfil === "consulta";
   const encerrada = partida.status === "encerrada";
@@ -40,12 +47,20 @@ function PainelSorteioPage() {
 
   const sortearRef = useRef(null);
 
+  const atualizarResumo = useCallback(async () => {
+    try {
+      setResumo(await buscarResumo({ data: { partida_id: partida.id } }));
+    } catch {
+      // mantém o último resumo exibido
+    }
+  }, [buscarResumo, partida.id]);
+
   const executarSorteio = useCallback(
     async (numero) => {
-      if (somenteLeitura) return;
+      if (somenteLeitura) return false;
       if (encerrada || pausada) {
         setAuto(false);
-        return;
+        return false;
       }
       setOcupado(true);
       try {
@@ -55,13 +70,16 @@ function PainelSorteioPage() {
           { id: `local-${resultado.numero}`, numero: resultado.numero, letra: resultado.letra, ordem: resultado.ordem, sorteado_em: resultado.sorteado_em },
         ]);
         setPartida((atual) => ({ ...atual, status: "em_andamento", bolas_sorteadas: resultado.ordem, ultima_bola: resultado.numero }));
+        atualizarResumo();
+        return true;
       } catch (erro) {
         toast.error(erro?.message || "Não foi possível sortear.");
+        return false;
       } finally {
         setOcupado(false);
       }
     },
-    [encerrada, pausada, partida.id, somenteLeitura, sortear],
+    [atualizarResumo, encerrada, pausada, partida.id, somenteLeitura, sortear],
   );
 
   useEffect(() => {
@@ -105,19 +123,46 @@ function PainelSorteioPage() {
     }
   };
 
-  const executarDesfazer = async () => {
+  const executarDesfazer = async (numero) => {
     if (somenteLeitura || encerrada) return;
     setOcupado(true);
     try {
-      const resultado = await desfazer({ data: { partida_id: partida.id } });
-      setBolas((atuais) => atuais.slice(0, -1));
+      const resultado = await desfazer({ data: { partida_id: partida.id, numero } });
+      setBolas((atuais) => (numero ? atuais.filter((bola) => bola.numero !== numero) : atuais.slice(0, -1)));
       setPartida((atual) => ({ ...atual, bolas_sorteadas: resultado.restantes }));
-      toast.success(`Bola ${resultado.letra}-${formatarBola(resultado.numero)} desfeita.`);
+      toast.success(`Bola ${resultado.letra}-${formatarBola(resultado.numero)} retirada.`);
+      atualizarResumo();
     } catch (erro) {
       toast.error(erro?.message || "Não foi possível desfazer.");
     } finally {
       setOcupado(false);
     }
+  };
+
+  const registrarNumero = async (evento) => {
+    evento.preventDefault();
+    const numero = Number(entrada);
+    if (!Number.isInteger(numero) || numero < 1 || numero > 75) {
+      toast.error("Digite um número entre 1 e 75.");
+      return;
+    }
+    if (sorteados.includes(numero)) {
+      toast.error(`A bola ${formatarBola(numero)} já foi sorteada.`);
+      setEntrada("");
+      entradaRef.current?.focus();
+      return;
+    }
+    const registrou = await executarSorteio(numero);
+    setEntrada("");
+    entradaRef.current?.focus();
+    if (registrou) toast.success(`Bola ${letraDaBola(numero)}-${formatarBola(numero)} registrada.`);
+  };
+
+  const retirarBola = async () => {
+    const alvo = remover;
+    setRemover(null);
+    if (!alvo) return;
+    await executarDesfazer(alvo.numero);
   };
 
   const mudarStatus = async (acao) => {
@@ -188,7 +233,7 @@ function PainelSorteioPage() {
                   className="h-16 w-16"
                   aria-label="Desfazer último sorteio"
                   disabled={!bolas.length || encerrada || somenteLeitura || ocupado}
-                  onClick={executarDesfazer}
+                  onClick={() => executarDesfazer()}
                 >
                   <RotateCcw className="h-5 w-5" />
                 </Button>
@@ -225,18 +270,46 @@ function PainelSorteioPage() {
 
           <div className="arena-panel p-3 sm:p-4">
             <div className="mb-3 flex items-center justify-between">
-              <p className="arena-label">Grade 75 bolas · seleção manual</p>
+              <p className="arena-label">Registrar bola sorteada</p>
               <span className="rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-display text-[11px] font-semibold text-primary">
                 {bolas.length}/75
               </span>
             </div>
-            <MasterGrid
-              sorteados={sorteados}
-              onPick={podeSortear ? (numero) => executarSorteio(numero) : undefined}
-              className="mx-auto max-w-2xl"
-            />
+
+            {!somenteLeitura && (
+              <form onSubmit={registrarNumero} className="flex gap-2">
+                <Input
+                  ref={entradaRef}
+                  value={entrada}
+                  onChange={(evento) => setEntrada(evento.target.value.replace(/\D/g, "").slice(0, 2))}
+                  inputMode="numeric"
+                  autoFocus
+                  aria-label="Número sorteado"
+                  placeholder="00"
+                  className="tabular h-14 flex-1 text-center font-display text-2xl font-bold tracking-[0.2em]"
+                  disabled={!podeSortear || ocupado}
+                />
+                <Button
+                  type="submit"
+                  className="h-14 gap-2 px-6 font-display text-sm font-bold uppercase tracking-wide"
+                  disabled={!podeSortear || ocupado}
+                >
+                  <Dices className="h-5 w-5" /> Registrar
+                </Button>
+              </form>
+            )}
+            <p className="mt-1.5 text-[11px] text-muted-foreground">
+              {somenteLeitura ? "Perfil de consulta: apenas acompanhamento." : "Digite o número que saiu na urna e pressione Enter."}
+            </p>
+
+            <div className="mt-3 border-t border-border pt-3">
+              <p className="arena-label mb-2">Grade · situação</p>
+              <MasterGrid sorteados={sorteados} className="mx-auto max-w-2xl" />
+            </div>
           </div>
         </div>
+
+        <CartelasResumo resumo={resumo} className="mt-3" />
 
         <section className="arena-panel mt-3 p-3 sm:p-4">
           <div className="mb-2 flex items-center justify-between">
@@ -250,12 +323,22 @@ function PainelSorteioPage() {
               {bolas.map((bola, indice) => (
                 <div
                   key={bola.id || `${bola.numero}-${indice}`}
-                  className="shrink-0 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-center"
+                  className="relative shrink-0 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1.5 pr-4 text-center"
                 >
                   <p className="text-[9px] leading-none text-muted-foreground">{indice + 1}º</p>
                   <p className="tabular font-display text-sm font-bold text-primary">
                     {bola.letra}-{formatarBola(bola.numero)}
                   </p>
+                  {!somenteLeitura && !encerrada && (
+                    <button
+                      type="button"
+                      onClick={() => setRemover(bola)}
+                      aria-label={`Retirar a bola ${formatarBola(bola.numero)}`}
+                      className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-destructive text-destructive-foreground"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -280,7 +363,7 @@ function PainelSorteioPage() {
               className="h-[60px] w-[60px]"
               aria-label="Desfazer último sorteio"
               disabled={!bolas.length || encerrada || ocupado}
-              onClick={executarDesfazer}
+              onClick={() => executarDesfazer()}
             >
               <RotateCcw className="h-5 w-5" />
             </Button>
@@ -296,6 +379,18 @@ function PainelSorteioPage() {
         confirmLabel="Encerrar partida"
         destructive
         onConfirm={() => mudarStatus("encerrar")}
+      />
+
+      <ConfirmDialog
+        open={Boolean(remover)}
+        onOpenChange={(aberto) => {
+          if (!aberto) setRemover(null);
+        }}
+        title={remover ? `Retirar a bola ${remover.letra}-${formatarBola(remover.numero)}?` : "Retirar bola"}
+        description="Use quando o número foi digitado errado. A bola volta a ficar disponível e as demais são renumeradas na ordem."
+        confirmLabel="Retirar bola"
+        destructive
+        onConfirm={retirarBola}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { COLUNAS, matrizDaCartela } from "@/lib/bingo";
+import { COLUNAS, LAYOUT_FOLHA, matrizDaCartela } from "@/lib/bingo";
 
 function baixar(blob, nome) {
   const url = URL.createObjectURL(blob);
@@ -181,7 +181,7 @@ function desenharVerso(
   }
 }
 
-export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}, verso = null }) {
+export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", modelo = {}, verso = null, por_pagina = 2 }) {
   if (!cartelas.length) return;
   const mapaImagens = {};
   if (verso && verso.ativo && verso.imagens && verso.imagens.length) {
@@ -194,43 +194,52 @@ export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", model
   const largura = doc.internal.pageSize.getWidth();
   const altura = doc.internal.pageSize.getHeight();
   const margem = 12;
-  const larguraCartela = (largura - margem * 2 - 8) / 2;
-  const alturaCartela = 96;
+  const layout = LAYOUT_FOLHA[por_pagina] || LAYOUT_FOLHA[2];
+  const vaoX = layout.colunas > 1 ? 8 : 0;
+  const vaoY = layout.linhas > 1 ? 6 : 0;
+  const larguraCartela = (largura - margem * 2 - vaoX * (layout.colunas - 1)) / layout.colunas;
+  const alturaCartela = (altura - margem * 2 - vaoY * (layout.linhas - 1)) / layout.linhas;
+  const porFolha = layout.colunas * layout.linhas;
   const cor = modelo.cor_primaria || "#111111";
   const rgb = [parseInt(cor.slice(1, 3), 16) || 17, parseInt(cor.slice(3, 5), 16) || 17, parseInt(cor.slice(5, 7), 16) || 17];
 
   const folhas = [];
-  for (let i = 0; i < cartelas.length; i += 2) folhas.push(cartelas.slice(i, i + 2));
+  for (let i = 0; i < cartelas.length; i += porFolha) folhas.push(cartelas.slice(i, i + porFolha));
 
   folhas.forEach((grupo, indiceFolha) => {
     if (indiceFolha > 0) doc.addPage();
 
     grupo.forEach((cartela, posicao) => {
-    const x = margem + (posicao % 2) * (larguraCartela + 8);
-    const y = margem + posicao * (alturaCartela + 10);
+    const x = margem + (posicao % layout.colunas) * (larguraCartela + vaoX);
+    const y = margem + Math.floor(posicao / layout.colunas) * (alturaCartela + vaoY);
     const linhas = matrizDaCartela(cartela);
-    const alturaCelula = (alturaCartela - 22) / 6;
+    const alturaCabecalho = Math.min(9, Math.max(4, alturaCartela * 0.09));
+    const topo = y + alturaCabecalho + 2;
+    const alturaCelula = (alturaCartela - alturaCabecalho - 6) / 6;
+    const tamanhoNumero = Math.max(5, Math.min(12, alturaCelula * 1.1));
+    const tamanhoLetra = Math.max(5, Math.min(10, alturaCelula * 0.9));
 
     doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
     doc.setLineWidth(0.4);
     doc.roundedRect(x, y, larguraCartela, alturaCartela, 2, 2);
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
+    doc.setFontSize(Math.max(6, Math.min(9, alturaCelula * 0.7)));
     doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-    doc.text(String(modelo.cabecalho || "BINGO ARENA").slice(0, 34), x + 3, y + 6);
+    doc.text(String(modelo.cabecalho || "BINGO ARENA").slice(0, 34), x + 3, y + alturaCabecalho);
     doc.setTextColor(20);
-    doc.text(cartela.identificador, x + larguraCartela - 3, y + 6, { align: "right" });
+    doc.text(cartela.identificador, x + larguraCartela - 3, y + alturaCabecalho, { align: "right" });
 
     const larguraCelula = larguraCartela / 5;
-    const topo = y + 9;
 
     COLUNAS.forEach((coluna, i) => {
       doc.setFillColor(rgb[0], rgb[1], rgb[2]);
       doc.rect(x + i * larguraCelula, topo, larguraCelula, alturaCelula, "F");
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(10);
-      doc.text(coluna.letra, x + i * larguraCelula + larguraCelula / 2, topo + alturaCelula - 2.2, { align: "center" });
+      doc.setFontSize(tamanhoLetra);
+      doc.text(coluna.letra, x + i * larguraCelula + larguraCelula / 2, topo + alturaCelula / 2 + tamanhoLetra * 0.13, {
+        align: "center",
+      });
     });
 
     doc.setTextColor(20);
@@ -241,8 +250,9 @@ export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", model
         doc.setDrawColor(190, 190, 190);
         doc.rect(cx, cy, larguraCelula, alturaCelula);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(valor === null ? 6 : 12);
-        doc.text(valor === null ? "LIVRE" : String(valor), cx + larguraCelula / 2, cy + alturaCelula / 2 + 1.5, {
+        const tamanho = valor === null ? Math.max(4, tamanhoNumero * 0.55) : tamanhoNumero;
+        doc.setFontSize(tamanho);
+        doc.text(valor === null ? "LIVRE" : String(valor), cx + larguraCelula / 2, cy + alturaCelula / 2 + tamanho * 0.15, {
           align: "center",
         });
       });

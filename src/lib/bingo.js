@@ -10,6 +10,17 @@ export const COLUNAS = [
 
 export const TODAS_AS_BOLAS = Array.from({ length: 75 }, (_, i) => i + 1);
 
+// Distribuição das cartelas na folha A4 (colunas × linhas).
+export const LAYOUT_FOLHA = {
+  1: { colunas: 1, linhas: 1 },
+  2: { colunas: 2, linhas: 1 },
+  3: { colunas: 1, linhas: 3 },
+  4: { colunas: 2, linhas: 2 },
+  5: { colunas: 1, linhas: 5 },
+  6: { colunas: 2, linhas: 3 },
+  9: { colunas: 3, linhas: 3 },
+};
+
 export function letraDaBola(numero) {
   return COLUNAS[Math.min(4, Math.max(0, Math.floor((numero - 1) / 15)))].letra;
 }

@@ -16,9 +16,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cartelasParaImpressao, listarLotes, listarModelos, marcarCartelasImpressas, salvarModelo } from "@/lib/cartela-fns";
+import { LAYOUT_FOLHA } from "@/lib/bingo";
 import { exportarCartelasPDF } from "@/lib/exportar";
 import { listarEventos } from "@/lib/server-fns";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/_shell/impressao")({
   head: () => ({ meta: [{ title: "Impressão · Bingo Arena" }] }),
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authed/_shell/impressao")({
   component: ImpressaoPage,
 });
 
-const COLUNAS_PAGINA = { 1: "grid-cols-1", 2: "grid-cols-2", 4: "grid-cols-2", 6: "grid-cols-2", 9: "grid-cols-3" };
+const OPCOES_FOLHA = [1, 2, 3, 4, 5, 6, 9];
 
 function ImpressaoPage() {
   const eventos = Route.useLoaderData();
@@ -98,6 +98,7 @@ function ImpressaoPage() {
   const verso = { ativo: versoAtivo, patrocinadores, imagens, anuncios: anunciosPorFolha };
   const paginas = [];
   for (let i = 0; i < itens.length; i += porPagina) paginas.push(itens.slice(i, i + porPagina));
+  const layoutFolha = LAYOUT_FOLHA[porPagina] || LAYOUT_FOLHA[4];
 
   const aplicarModelo = (id) => {
     const encontrado = modelos.find((m) => m.id === id);
@@ -156,7 +157,7 @@ function ImpressaoPage() {
 
   const baixarPDF = async () => {
     try {
-      await exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo, verso });
+      await exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo, verso, por_pagina: porPagina });
     } catch (erro) {
       toast.error("Não foi possível gerar o PDF.");
     }
@@ -223,7 +224,7 @@ function ImpressaoPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {[1, 2, 4, 6, 9].map((qtd) => (
+                  {OPCOES_FOLHA.map((qtd) => (
                     <SelectItem key={qtd} value={String(qtd)}>
                       {qtd} por folha
                     </SelectItem>
@@ -367,9 +368,16 @@ function ImpressaoPage() {
                   <Fragment key={indice}>
                     <div
                       className="print-sheet mx-auto bg-white shadow-lg"
-                      style={{ width: "210mm", minHeight: "297mm", padding: "8mm" }}
+                      style={{ width: "210mm", height: "297mm", padding: "8mm" }}
                     >
-                      <div className={cn("grid gap-[4mm]", COLUNAS_PAGINA[porPagina] || "grid-cols-2")}>
+                      <div
+                        className="grid gap-[4mm]"
+                        style={{
+                          height: "281mm",
+                          gridTemplateColumns: `repeat(${layoutFolha.colunas}, minmax(0, 1fr))`,
+                          gridTemplateRows: `repeat(${layoutFolha.linhas}, minmax(0, 1fr))`,
+                        }}
+                      >
                         {grupo.map((cartela) => (
                           <CartelaPrint key={cartela.id} cartela={cartela} modelo={modelo} />
                         ))}

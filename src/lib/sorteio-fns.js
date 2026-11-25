@@ -14,6 +14,62 @@ async function bolasAtivas(base44, partidaId) {
   return pagina.items;
 }
 
+// Situação das cartelas do evento em relação ao padrão da partida.
+async function resumoDaPartida(base44, partida, sorteados) {
+  const padrao = partida.padrao_principal || "linha";
+  const [premiacoesPagina, total] = await Promise.all([
+    base44.entities.Premiacao.filter({ evento_id: partida.evento_id, padrao, status: "ativa" }, { limit: 1 }),
+    base44.entities.Cartela.count({ evento_id: partida.evento_id }),
+  ]);
+  const celulas = premiacoesPagina.items[0]?.celulas || [];
+
+  const cartelas = [];
+  let cursor;
+  for (let pagina = 0; pagina < 4; pagina += 1) {
+    const lote = await base44.entities.Cartela.filter({ evento_id: partida.evento_id }, { limit: 500, cursor });
+    cartelas.push(...lote.items);
+    if (!lote.has_more) break;
+    cursor = lote.next_cursor;
+  }
+
+  const faixas = { zero: 0, um: 0, dois: 0, tres: 0, mais: 0 };
+  const paraBater = [];
+  cartelas.forEach((cartela) => {
+    const resultado = conferirCartela(cartela, sorteados, padrao, celulas);
+    const faltam = resultado.vencedor ? 0 : resultado.faltantesPadrao.length;
+    if (faltam === 0) faixas.zero += 1;
+    else if (faltam === 1) {
+      faixas.um += 1;
+      if (paraBater.length < 12) paraBater.push(cartela.identificador);
+    } else if (faltam === 2) faixas.dois += 1;
+    else if (faltam === 3) faixas.tres += 1;
+    else faixas.mais += 1;
+  });
+
+  return {
+    padrao,
+    total,
+    analisadas: cartelas.length,
+    parcial: cartelas.length < total,
+    faixas,
+    paraBater,
+  };
+}
+
+export const resumoCartelas = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ partida_id: z.string() }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const partida = await base44.entities.Partida.get(data.partida_id);
+    const bolas = await bolasAtivas(base44, data.partida_id);
+    return resumoDaPartida(
+      base44,
+      partida,
+      bolas.map((bola) => bola.numero),
+    );
+  });
+
 export const obterOperacao = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .validator(z.object({ partida_id: z.string() }))
@@ -32,6 +88,11 @@ export const obterOperacao = createServerFn({ method: "GET" })
       premiacoes: premiacoes.items,
       ganhadores: ganhadores.items,
       totalCartelas,
+      resumo: await resumoDaPartida(
+        base44,
+        partida,
+        bolas.map((bola) => bola.numero),
+      ),
       perfil: perfilDe(context.user),
     };
   });
@@ -117,7 +178,7 @@ export const sortearBola = createServerFn({ method: "POST" })
 
 export const desfazerSorteio = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ partida_id: z.string() }))
+  .validator(z.object({ partida_id: z.string(), numero: z.number().int().min(1).max(75).optional() }))
   .handler(async ({ data, context }) => {
     exigirEscrita(context.user);
     const base44 = context.getBase44();
@@ -125,11 +186,18 @@ export const desfazerSorteio = createServerFn({ method: "POST" })
     if (partida.status === "encerrada") throw conflito("Partidas encerradas não podem ser alteradas.");
 
     const ativas = await bolasAtivas(base44, data.partida_id);
-    const ultima = ativas[ativas.length - 1];
-    if (!ultima) throw conflito("Nenhuma bola sorteada para desfazer.");
+    const ultima = data.numero ? ativas.find((bola) => bola.numero === data.numero) : ativas[ativas.length - 1];
+    if (!ultima) {
+      throw conflito(data.numero ? `A bola ${data.numero} não está entre as sorteadas.` : "Nenhuma bola sorteada para desfazer.");
+    }
 
     await base44.entities.BolaSorteada.update(ultima.id, { desfeita: true });
     const restantes = ativas.filter((b) => b.id !== ultima.id);
+    if (data.numero) {
+      await base44.entities.BolaSorteada.bulkUpdate(
+        restantes.map((bola, indice) => ({ id: bola.id, ordem: indice + 1 })),
+      );
+    }
     const novaUltima = restantes[restantes.length - 1];
 
     await base44.entities.Partida.update(data.partida_id, {
@@ -144,7 +212,7 @@ export const desfazerSorteio = createServerFn({ method: "POST" })
       entidade_id: ultima.id,
       evento_id: partida.evento_id,
       partida_id: data.partida_id,
-      detalhes: `Bola ${ultima.letra}-${ultima.numero} removida · ${partida.nome}`,
+      detalhes: `Bola ${ultima.letra}-${ultima.numero} removida${data.numero ? " (correção manual)" : ""} · ${partida.nome}`,
     });
 
     return { numero: ultima.numero, letra: ultima.letra, restantes: restantes.length };

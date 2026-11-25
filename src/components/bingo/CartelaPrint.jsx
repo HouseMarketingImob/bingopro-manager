@@ -15,6 +15,8 @@ export default function CartelaPrint({ cartela, modelo = {}, className }) {
         borderRadius: "2mm",
         padding: "3mm",
         breakInside: "avoid",
+        minHeight: 0,
+        overflow: "hidden",
       }}
     >
       <div className="flex items-center justify-between gap-2" style={{ borderBottom: `1px solid ${cor}33`, paddingBottom: "1.5mm" }}>
@@ -32,7 +34,16 @@ export default function CartelaPrint({ cartela, modelo = {}, className }) {
         </span>
       </div>
 
-      <div className="grid grid-cols-5" style={{ marginTop: "2mm", gap: "0.7mm" }}>
+      <div
+        className="grid grid-cols-5"
+        style={{
+          marginTop: "2mm",
+          gap: "0.7mm",
+          flex: 1,
+          minHeight: 0,
+          gridTemplateRows: "auto repeat(5, minmax(0, 1fr))",
+        }}
+      >
         {COLUNAS.map((coluna) => (
           <div
             key={coluna.letra}
@@ -59,9 +70,10 @@ export default function CartelaPrint({ cartela, modelo = {}, className }) {
                 style={{
                   border: `0.8px solid ${cor}55`,
                   borderRadius: "1mm",
-                  aspectRatio: "1 / 0.92",
                   display: "grid",
                   placeItems: "center",
+                  minHeight: 0,
+                  overflow: "hidden",
                   fontFamily: "'Chakra Petch', sans-serif",
                   fontWeight: 700,
                   fontSize: livre ? "5pt" : "12pt",
