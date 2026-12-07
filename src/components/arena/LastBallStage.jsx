@@ -1,9 +1,17 @@
 import { corDaBola, formatarBola, letraDaBola } from "@/lib/bingo";
 import { cn } from "@/lib/utils";
 
-export default function LastBallStage({ numero, sorteados = 0, restantes = 75, className, statusLabel = "Aguardando sorteio" }) {
+export default function LastBallStage({
+  numero,
+  ultimos = [],
+  sorteados = 0,
+  restantes = 75,
+  className,
+  statusLabel = "Aguardando sorteio",
+}) {
   const temBola = typeof numero === "number";
   const cor = temBola ? corDaBola(numero) : "#00E599";
+  const anteriores = ultimos.slice(-3);
 
   return (
     <div
@@ -43,6 +51,43 @@ export default function LastBallStage({ numero, sorteados = 0, restantes = 75, c
             <p className="mt-2 text-sm text-muted-foreground">Nenhuma bola sorteada</p>
           </div>
         )}
+      </div>
+
+      <div className="relative mb-3">
+        <p className="arena-label mb-1.5">Últimos 3 sorteados</p>
+        <div className="grid grid-cols-3 gap-2">
+          {anteriores.length === 0 ? (
+            <p className="col-span-3 rounded-md border border-dashed border-border px-2 py-2 text-center text-[11px] text-muted-foreground">
+              Aguardando os primeiros números
+            </p>
+          ) : (
+            anteriores.map((bola, indice) => {
+              const atual = indice === anteriores.length - 1;
+              const corBola = corDaBola(bola.numero);
+              return (
+                <div
+                  key={`${bola.numero}-${indice}`}
+                  className={cn(
+                    "flex items-center justify-center gap-1.5 rounded-md border px-1.5 py-2",
+                    atual ? "border-primary/50 bg-primary/10" : "border-border bg-secondary/40",
+                  )}
+                >
+                  <span className="font-display text-sm font-bold" style={{ color: corBola }}>
+                    {letraDaBola(bola.numero)}
+                  </span>
+                  <span
+                    className={cn(
+                      "tabular font-display font-bold leading-none",
+                      atual ? "text-2xl text-foreground" : "text-lg text-muted-foreground",
+                    )}
+                  >
+                    {formatarBola(bola.numero)}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
 
       <div className="relative grid grid-cols-2 gap-2">

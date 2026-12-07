@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, CirclePlay, Dices, Maximize2, Minimize2, Pause, Play, RotateCcw, Square, X } from "lucide-react";
+import { ArrowLeft, Check, CirclePlay, Dices, Maximize2, Minimize2, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import CartelasResumo from "@/components/arena/CartelasResumo";
@@ -35,8 +35,10 @@ function PainelSorteioPage() {
   const [encerrarAberto, setEncerrarAberto] = useState(false);
   const [resumo, setResumo] = useState(dados.resumo);
   const [entrada, setEntrada] = useState("");
+  const [pendente, setPendente] = useState(null);
   const [remover, setRemover] = useState(null);
   const entradaRef = useRef(null);
+  const pendenteRef = useRef(null);
 
   const somenteLeitura = dados.perfil === "consulta";
   const encerrada = partida.status === "encerrada";
@@ -70,6 +72,7 @@ function PainelSorteioPage() {
           { id: `local-${resultado.numero}`, numero: resultado.numero, letra: resultado.letra, ordem: resultado.ordem, sorteado_em: resultado.sorteado_em },
         ]);
         setPartida((atual) => ({ ...atual, status: "em_andamento", bolas_sorteadas: resultado.ordem, ultima_bola: resultado.numero }));
+        setPendente(null);
         atualizarResumo();
         return true;
       } catch (erro) {
@@ -105,6 +108,7 @@ function PainelSorteioPage() {
   useEffect(() => {
     const aoTeclar = (evento) => {
       if (evento.code !== "Space") return;
+      if (pendenteRef.current !== null) return;
       const alvo = document.activeElement?.tagName;
       if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(alvo)) return;
       evento.preventDefault();
@@ -112,6 +116,22 @@ function PainelSorteioPage() {
     };
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
+  }, []);
+
+  useEffect(() => {
+    pendenteRef.current = pendente;
+  }, [pendente]);
+
+  useEffect(() => {
+    const aoEscapar = (evento) => {
+      if (evento.key !== "Escape") return;
+      if (pendenteRef.current === null) return;
+      setPendente(null);
+      setEntrada("");
+      entradaRef.current?.focus();
+    };
+    window.addEventListener("keydown", aoEscapar);
+    return () => window.removeEventListener("keydown", aoEscapar);
   }, []);
 
   const alternarTelaCheia = async () => {
@@ -149,13 +169,20 @@ function PainelSorteioPage() {
     if (sorteados.includes(numero)) {
       toast.error(`A bola ${formatarBola(numero)} já foi sorteada.`);
       setEntrada("");
+      setPendente(null);
       entradaRef.current?.focus();
       return;
     }
+    if (pendente !== numero) {
+      setPendente(numero);
+      entradaRef.current?.select();
+      return;
+    }
     const registrou = await executarSorteio(numero);
+    setPendente(null);
     setEntrada("");
     entradaRef.current?.focus();
-    if (registrou) toast.success(`Bola ${letraDaBola(numero)}-${formatarBola(numero)} registrada.`);
+    if (registrou) toast.success(`Bola ${letraDaBola(numero)}-${formatarBola(numero)} transmitida ao telão.`);
   };
 
   const retirarBola = async () => {
@@ -201,6 +228,7 @@ function PainelSorteioPage() {
           <div className="flex flex-col gap-3">
             <LastBallStage
               numero={ultima}
+              ultimos={bolas.slice(-3)}
               sorteados={bolas.length}
               restantes={75 - bolas.length}
               statusLabel={STATUS_PARTIDA[partida.status]}
@@ -281,7 +309,10 @@ function PainelSorteioPage() {
                 <Input
                   ref={entradaRef}
                   value={entrada}
-                  onChange={(evento) => setEntrada(evento.target.value.replace(/\D/g, "").slice(0, 2))}
+                  onChange={(evento) => {
+                    setEntrada(evento.target.value.replace(/\D/g, "").slice(0, 2));
+                    setPendente(null);
+                  }}
                   inputMode="numeric"
                   autoFocus
                   aria-label="Número sorteado"
@@ -294,12 +325,32 @@ function PainelSorteioPage() {
                   className="h-14 gap-2 px-6 font-display text-sm font-bold uppercase tracking-wide"
                   disabled={!podeSortear || ocupado}
                 >
-                  <Dices className="h-5 w-5" /> Registrar
+                  {pendente !== null && pendente === Number(entrada) ? (
+                    <>
+                      <Check className="h-5 w-5" /> Confirmar
+                    </>
+                  ) : (
+                    <>
+                      <Dices className="h-5 w-5" /> Registrar
+                    </>
+                  )}
                 </Button>
               </form>
             )}
+            {!somenteLeitura && pendente !== null && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-primary/50 bg-primary/10 px-3 py-2">
+                <p className="font-display text-sm font-bold text-primary">
+                  Transmitir {letraDaBola(pendente)}-{formatarBola(pendente)} ao telão?
+                </p>
+                <p className="text-[11px] text-muted-foreground">Enter novamente confirma · Esc cancela</p>
+              </div>
+            )}
             <p className="mt-1.5 text-[11px] text-muted-foreground">
-              {somenteLeitura ? "Perfil de consulta: apenas acompanhamento." : "Digite o número que saiu na urna e pressione Enter."}
+              {somenteLeitura
+                ? "Perfil de consulta: apenas acompanhamento."
+                : pendente !== null
+                  ? "O número ainda não foi para a tela. Confirme para transmitir."
+                  : "Digite o número que saiu na urna: o primeiro Enter confirma, o segundo transmite ao telão."}
             </p>
 
             <div className="mt-3 border-t border-border pt-3">

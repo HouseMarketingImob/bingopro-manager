@@ -16,7 +16,7 @@ export default function PatrocinadoresPrint({ patrocinadores = [], imagens = [],
         style={{ borderBottom: `1px solid ${cor}33`, paddingBottom: "2mm", marginBottom: "3mm" }}
       >
         <span style={{ fontFamily: "'Chakra Petch', sans-serif", fontWeight: 700, fontSize: "8.5pt", color: cor }}>
-          {modelo.cabecalho || "BINGO ARENA"}
+          {modelo.cabecalho || "SORTE ARENA"}
         </span>
         <span style={{ fontSize: "7pt", letterSpacing: "1.5px", textTransform: "uppercase", color: "#777777" }}>
           Patrocinadores

@@ -127,7 +127,7 @@ function desenharVerso(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-  doc.text(String(modelo.cabecalho || "BINGO ARENA").slice(0, 34), margem, margem + 4);
+  doc.text(String(modelo.cabecalho || "SORTE ARENA").slice(0, 34), margem, margem + 4);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
   doc.setTextColor(120);
@@ -214,8 +214,10 @@ export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", model
     const y = margem + Math.floor(posicao / layout.colunas) * (alturaCartela + vaoY);
     const linhas = matrizDaCartela(cartela);
     const alturaCabecalho = Math.min(9, Math.max(4, alturaCartela * 0.09));
+    const alturaCanhoto = Math.min(16, Math.max(9, alturaCartela * 0.15));
+    const yCanhoto = y + alturaCartela - alturaCanhoto;
     const topo = y + alturaCabecalho + 2;
-    const alturaCelula = (alturaCartela - alturaCabecalho - 6) / 6;
+    const alturaCelula = (alturaCartela - alturaCabecalho - alturaCanhoto - 6) / 6;
     const tamanhoNumero = Math.max(5, Math.min(12, alturaCelula * 1.1));
     const tamanhoLetra = Math.max(5, Math.min(10, alturaCelula * 0.9));
 
@@ -226,7 +228,7 @@ export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", model
     doc.setFont("helvetica", "bold");
     doc.setFontSize(Math.max(6, Math.min(9, alturaCelula * 0.7)));
     doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-    doc.text(String(modelo.cabecalho || "BINGO ARENA").slice(0, 34), x + 3, y + alturaCabecalho);
+    doc.text(String(modelo.cabecalho || "SORTE ARENA").slice(0, 34), x + 3, y + alturaCabecalho);
     doc.setTextColor(20);
     doc.text(cartela.identificador, x + larguraCartela - 3, y + alturaCabecalho, { align: "right" });
 
@@ -261,8 +263,31 @@ export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", model
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.5);
     doc.setTextColor(90);
-    doc.text(String(modelo.rodape || "Boa sorte!").slice(0, 46), x + 3, y + alturaCartela - 2);
-    doc.text(`Cartela ${cartela.identificador}`, x + larguraCartela - 3, y + alturaCartela - 2, { align: "right" });
+    doc.text(String(modelo.rodape || "Boa sorte!").slice(0, 46), x + 3, yCanhoto - 1.5);
+    doc.text(`Cartela ${cartela.identificador}`, x + larguraCartela - 3, yCanhoto - 1.5, { align: "right" });
+
+    // Canhoto destacável para cadastro do participante no sorteio.
+    if (typeof doc.setLineDashPattern === "function") doc.setLineDashPattern([1.2, 1.2], 0);
+    doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
+    doc.setLineWidth(0.3);
+    doc.line(x + 2, yCanhoto, x + larguraCartela - 2, yCanhoto);
+    if (typeof doc.setLineDashPattern === "function") doc.setLineDashPattern([], 0);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6);
+    doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+    doc.text(`CANHOTO · ${cartela.identificador}`, x + 3, yCanhoto + 4);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(5.5);
+    doc.setTextColor(120);
+    doc.setDrawColor(150, 150, 150);
+    doc.setLineWidth(0.2);
+    const linhaCanhoto = yCanhoto + alturaCanhoto - 2.5;
+    doc.text("Nome", x + 3, linhaCanhoto - 1);
+    doc.line(x + 3, linhaCanhoto, x + larguraCartela * 0.55, linhaCanhoto);
+    doc.text("Telefone", x + larguraCartela * 0.6, linhaCanhoto - 1);
+    doc.line(x + larguraCartela * 0.6, linhaCanhoto, x + larguraCartela - 3, linhaCanhoto);
     });
 
     if (verso && verso.ativo) {

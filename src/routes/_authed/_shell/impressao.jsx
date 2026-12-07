@@ -46,7 +46,7 @@ function ImpressaoPage() {
   const [loteId, setLoteId] = useState(search.lote || "todos");
   const [cartelaFiltro, setCartelaFiltro] = useState(search.cartela || "");
   const [porPagina, setPorPagina] = useState(4);
-  const [cabecalho, setCabecalho] = useState("BINGO ARENA");
+  const [cabecalho, setCabecalho] = useState("SORTE ARENA");
   const [rodape, setRodape] = useState("Boa sorte!");
   const [logoUrl, setLogoUrl] = useState("");
   const [cor, setCor] = useState("#111111");
@@ -104,7 +104,7 @@ function ImpressaoPage() {
     const encontrado = modelos.find((m) => m.id === id);
     if (!encontrado) return;
     setPorPagina(encontrado.cartelas_por_pagina || 4);
-    setCabecalho(encontrado.cabecalho || "BINGO ARENA");
+    setCabecalho(encontrado.cabecalho || "SORTE ARENA");
     setRodape(encontrado.rodape || "Boa sorte!");
     setLogoUrl(encontrado.logo_url || "");
     setCor(encontrado.cor_primaria || "#111111");
