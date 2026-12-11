@@ -65,7 +65,7 @@ export function gerarNumerosCartela(centroLivre = true) {
   const cartela = {};
   for (const coluna of COLUNAS) {
     const faixa = Array.from({ length: 15 }, (_, i) => coluna.inicio + i);
-    cartela[coluna.letra.toLowerCase()] = embaralhar(faixa).slice(0, 5);
+    cartela[coluna.campo] = embaralhar(faixa).slice(0, 5);
   }
   const matriz = matrizDaCartela({ ...cartela, centro_livre: centroLivre });
   const assinatura = matriz

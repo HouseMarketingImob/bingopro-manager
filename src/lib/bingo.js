@@ -1,11 +1,12 @@
 // Regras puras do bingo de 75 bolas, compartilhadas entre telas e servidor.
 
+// A palavra das colunas é SORTE; `campo` guarda a chave usada na cartela (b, i, n, g, o).
 export const COLUNAS = [
-  { letra: "B", inicio: 1, cor: "#00F0FF" },
-  { letra: "I", inicio: 16, cor: "#00E599" },
-  { letra: "N", inicio: 31, cor: "#FFB020" },
-  { letra: "G", inicio: 46, cor: "#A78BFA" },
-  { letra: "O", inicio: 61, cor: "#FB7185" },
+  { letra: "S", campo: "b", inicio: 1, cor: "#00F0FF" },
+  { letra: "O", campo: "i", inicio: 16, cor: "#00E599" },
+  { letra: "R", campo: "n", inicio: 31, cor: "#FFB020" },
+  { letra: "T", campo: "g", inicio: 46, cor: "#A78BFA" },
+  { letra: "E", campo: "o", inicio: 61, cor: "#FB7185" },
 ];
 
 export const TODAS_AS_BOLAS = Array.from({ length: 75 }, (_, i) => i + 1);

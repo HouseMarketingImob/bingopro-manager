@@ -39,7 +39,7 @@ function isActive(pathname, to) {
 function Wordmark() {
   return (
     <Link to="/" className="flex items-baseline gap-1.5 font-display text-xl font-bold tracking-tight">
-      <span className="text-foreground">BINGO</span>
+      <span className="text-foreground">SORTE</span>
       <span className="text-primary">ARENA</span>
     </Link>
   );

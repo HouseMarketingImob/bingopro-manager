@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { PADRAO_LABEL, STATUS_PARTIDA } from "@/lib/bingo";
+import { PADRAO_LABEL, STATUS_PARTIDA, letraDaBola } from "@/lib/bingo";
 
 const formatoData = (valor) => {
   if (!valor) return "—";
@@ -88,7 +88,7 @@ export const obterRelatorio = createServerFn({ method: "GET" })
         ],
         linhas: pagina.items.map((b) => ({
           ordem: String(b.ordem),
-          bola: `${b.letra}-${String(b.numero).padStart(2, "0")}`,
+          bola: `${letraDaBola(b.numero)}-${String(b.numero).padStart(2, "0")}`,
           hora: formatoData(b.sorteado_em || b.created_date),
           tipo: b.manual ? "Manual" : "Automático",
           operador: b.operador_nome || "—",

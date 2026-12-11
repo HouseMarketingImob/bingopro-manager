@@ -150,7 +150,7 @@ function PainelSorteioPage() {
       const resultado = await desfazer({ data: { partida_id: partida.id, numero } });
       setBolas((atuais) => (numero ? atuais.filter((bola) => bola.numero !== numero) : atuais.slice(0, -1)));
       setPartida((atual) => ({ ...atual, bolas_sorteadas: resultado.restantes }));
-      toast.success(`Bola ${resultado.letra}-${formatarBola(resultado.numero)} retirada.`);
+      toast.success(`Bola ${letraDaBola(resultado.numero)}-${formatarBola(resultado.numero)} retirada.`);
       atualizarResumo();
     } catch (erro) {
       toast.error(erro?.message || "Não foi possível desfazer.");
@@ -378,7 +378,7 @@ function PainelSorteioPage() {
                 >
                   <p className="text-[9px] leading-none text-muted-foreground">{indice + 1}º</p>
                   <p className="tabular font-display text-sm font-bold text-primary">
-                    {bola.letra}-{formatarBola(bola.numero)}
+                    {letraDaBola(bola.numero)}-{formatarBola(bola.numero)}
                   </p>
                   {!somenteLeitura && !encerrada && (
                     <button
@@ -437,7 +437,7 @@ function PainelSorteioPage() {
         onOpenChange={(aberto) => {
           if (!aberto) setRemover(null);
         }}
-        title={remover ? `Retirar a bola ${remover.letra}-${formatarBola(remover.numero)}?` : "Retirar bola"}
+        title={remover ? `Retirar a bola ${letraDaBola(remover.numero)}-${formatarBola(remover.numero)}?` : "Retirar bola"}
         description="Use quando o número foi digitado errado. A bola volta a ficar disponível e as demais são renumeradas na ordem."
         confirmLabel="Retirar bola"
         destructive
