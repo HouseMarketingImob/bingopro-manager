@@ -34,9 +34,11 @@ async function resumoDaPartida(base44, partida, sorteados) {
 
   const faixas = { zero: 0, um: 0, dois: 0, tres: 0, mais: 0 };
   const paraBater = [];
+  let minimo = null;
   cartelas.forEach((cartela) => {
     const resultado = conferirCartela(cartela, sorteados, padrao, celulas);
     const faltam = resultado.vencedor ? 0 : resultado.faltantesPadrao.length;
+    if (minimo === null || faltam < minimo) minimo = faltam;
     if (faltam === 0) faixas.zero += 1;
     else if (faltam === 1) {
       faixas.um += 1;
@@ -53,6 +55,7 @@ async function resumoDaPartida(base44, partida, sorteados) {
     parcial: cartelas.length < total,
     faixas,
     paraBater,
+    minimo,
   };
 }
 
@@ -94,6 +97,22 @@ export const obterOperacao = createServerFn({ method: "GET" })
         bolas.map((bola) => bola.numero),
       ),
       perfil: perfilDe(context.user),
+    };
+  });
+
+// Estado enxuto para a tela de projeção (telão): sem histórico, só as bolas ativas.
+export const obterProjecao = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ partida_id: z.string() }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const partida = await base44.entities.Partida.get(data.partida_id);
+    const bolas = await bolasAtivas(base44, data.partida_id);
+    const numeros = bolas.map((bola) => bola.numero);
+    return {
+      partida,
+      bolas: bolas.map((bola) => ({ numero: bola.numero, letra: letraDaBola(bola.numero), ordem: bola.ordem })),
+      resumo: await resumoDaPartida(base44, partida, numeros),
     };
   });
 

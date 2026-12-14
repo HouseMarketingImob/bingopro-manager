@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Check, CirclePlay, Dices, Maximize2, Minimize2, Pause, Play, RotateCcw, Square, X } from "lucide-react";
+import { ArrowLeft, Check, CirclePlay, Dices, Maximize2, Minimize2, MonitorPlay, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import CartelasResumo from "@/components/arena/CartelasResumo";
@@ -217,6 +217,12 @@ function PainelSorteioPage() {
         </div>
         <StatusBadge status={partida.status} label={STATUS_PARTIDA[partida.status]} />
         <div className="flex items-center gap-1.5">
+          <Button size="sm" variant="secondary" className="gap-1.5" asChild>
+            <Link to="/projecao/$partidaId" params={{ partidaId: partida.id }} target="_blank" rel="noopener noreferrer">
+              <MonitorPlay className="h-4 w-4" />
+              <span className="hidden sm:inline">Abrir telão</span>
+            </Link>
+          </Button>
           <Button size="icon" variant="ghost" aria-label="Tela cheia" onClick={alternarTelaCheia}>
             {telaCheia ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
           </Button>
