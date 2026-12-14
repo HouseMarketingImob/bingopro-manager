@@ -60,12 +60,17 @@ export function embaralhar(lista) {
   return copia;
 }
 
-/** Gera as 5 colunas de uma cartela de 75 bolas, sem repetição e dentro da faixa. */
+/**
+ * Gera as 5 colunas de uma cartela de 75 bolas, sem repetição e dentro da faixa.
+ * Cada coluna sai em ordem crescente de cima para baixo (ex.: S 01, 04, 07, 11, 15).
+ */
 export function gerarNumerosCartela(centroLivre = true) {
   const cartela = {};
   for (const coluna of COLUNAS) {
     const faixa = Array.from({ length: 15 }, (_, i) => coluna.inicio + i);
-    cartela[coluna.campo] = embaralhar(faixa).slice(0, 5);
+    cartela[coluna.campo] = embaralhar(faixa)
+      .slice(0, 5)
+      .sort((a, b) => a - b);
   }
   const matriz = matrizDaCartela({ ...cartela, centro_livre: centroLivre });
   const assinatura = matriz
