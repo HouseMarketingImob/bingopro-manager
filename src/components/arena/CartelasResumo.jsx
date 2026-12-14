@@ -9,10 +9,12 @@ const FAIXAS = [
   { chave: "zero", rotulo: "Já bateram" },
 ];
 
+const CORES = { 0: "#00E599", 1: "#FFB020", 2: "#00F0FF", 3: "#A78BFA" };
+
 // Quantas cartelas estão perto de bater no padrão da partida.
 export default function CartelasResumo({ resumo, className }) {
   if (!resumo) return null;
-  const { faixas, paraBater, analisadas, total, parcial, padrao } = resumo;
+  const { faixas, proximas = [], analisadas, total, parcial, padrao } = resumo;
 
   return (
     <section className={cn("arena-panel p-3 sm:p-4", className)}>
@@ -48,17 +50,33 @@ export default function CartelasResumo({ resumo, className }) {
         })}
       </div>
 
-      {paraBater.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Para bater:</span>
-          {paraBater.map((identificador) => (
-            <span
-              key={identificador}
-              className="tabular rounded border border-primary/40 bg-primary/10 px-2 py-0.5 font-display text-xs font-semibold text-primary"
-            >
-              {identificador}
-            </span>
-          ))}
+      {proximas.length > 0 && (
+        <div className="mt-3 border-t border-border pt-3">
+          <p className="mb-2 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+            Cartelas mais próximas de bater
+          </p>
+          <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+            {proximas.map((cartela) => {
+              const cor = CORES[cartela.faltam] || "#8A96A8";
+              return (
+                <li
+                  key={cartela.identificador}
+                  className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"
+                  style={{ borderColor: `${cor}55`, backgroundColor: `${cor}12` }}
+                >
+                  <span className="tabular truncate font-display text-sm font-bold text-foreground">
+                    {cartela.identificador}
+                  </span>
+                  <span
+                    className="shrink-0 rounded px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wide"
+                    style={{ color: cor, backgroundColor: `${cor}1f` }}
+                  >
+                    {cartela.faltam === 0 ? "Bateu" : `falta ${cartela.faltam}`}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
     </section>
