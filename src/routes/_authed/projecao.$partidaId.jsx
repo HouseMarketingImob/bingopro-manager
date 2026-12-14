@@ -5,9 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ProjectionBall from "@/components/arena/ProjectionBall";
 import ProjectionBoard from "@/components/arena/ProjectionBoard";
+import ProjectionUltimos from "@/components/arena/ProjectionUltimos";
 import StatusBadge from "@/components/arena/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { STATUS_PARTIDA, corDaBola, formatarBola, letraDaBola } from "@/lib/bingo";
+import { STATUS_PARTIDA } from "@/lib/bingo";
 import { obterProjecao } from "@/lib/sorteio-fns";
 
 export const Route = createFileRoute("/_authed/projecao/$partidaId")({
@@ -87,14 +88,36 @@ function ProjecaoPage() {
   const ultimos = estado.bolas.slice(-3);
 
   return (
-    <div className="flex h-screen w-full flex-col gap-3 overflow-hidden bg-[#080B10] p-3 sm:p-5">
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-display text-[clamp(1rem,2vw,1.9rem)] font-bold text-foreground">{partida.nome}</p>
-          <p className="truncate text-xs text-muted-foreground sm:text-sm">{partida.evento_nome}</p>
+    <div
+      className="relative flex h-screen w-full flex-col gap-3 overflow-hidden bg-[#070A0F] p-3 sm:p-5"
+      style={{
+        backgroundImage:
+          "radial-gradient(1100px 520px at 50% -12%, rgba(0,229,153,0.10), transparent 70%), radial-gradient(900px 480px at 105% 110%, rgba(0,240,255,0.07), transparent 70%)",
+      }}
+    >
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="hidden shrink-0 items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 sm:flex">
+            <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_10px_rgba(0,229,153,0.9)]" />
+            <span className="font-display text-[11px] font-bold uppercase tracking-[0.26em] text-primary">
+              Sorte Arena
+            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-display text-[clamp(1.1rem,2.2vw,2.1rem)] font-bold leading-tight text-foreground">
+              {partida.nome}
+            </p>
+            <p className="truncate text-[10px] uppercase tracking-[0.22em] text-muted-foreground sm:text-[11px]">
+              {partida.evento_nome}
+            </p>
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <StatusBadge status={partida.status} label={STATUS_PARTIDA[partida.status]} />
+          <StatusBadge
+            status={partida.status}
+            label={STATUS_PARTIDA[partida.status]}
+            className="px-3 py-1.5 text-[11px]"
+          />
           <Button size="icon" variant="ghost" aria-label="Tela cheia" onClick={alternarTelaCheia}>
             {telaCheia ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
           </Button>
@@ -105,61 +128,38 @@ function ProjecaoPage() {
         <ProjectionBoard marcados={marcados} recente={recente} />
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-[#0D1119] px-4 py-3">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          {resumo.minimo === null ? (
-            <p className="font-display text-base text-muted-foreground">Nenhuma cartela gerada para este evento</p>
-          ) : resumo.minimo === 0 ? (
-            <p className="font-display text-[clamp(1.1rem,2.2vw,2rem)] font-bold text-primary">
-              Temos ganhador! Confira a cartela.
-            </p>
-          ) : (
-            <>
-              <span className="arena-label">Para uma cartela bater faltam</span>
-              <span className="tabular font-display text-[clamp(1.7rem,3.6vw,3.2rem)] font-bold leading-none text-primary">
+      <footer className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-3 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 py-4">
+        <div aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
+        {resumo.minimo === null ? (
+          <p className="font-display text-base text-muted-foreground">Nenhuma cartela gerada para este evento</p>
+        ) : resumo.minimo === 0 ? (
+          <p className="font-display text-[clamp(1.2rem,2.4vw,2.2rem)] font-bold text-primary">
+            Temos ganhador! Confira a cartela.
+          </p>
+        ) : (
+          <div className="flex flex-col">
+            <span className="font-display text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+              Para uma cartela bater faltam
+            </span>
+            <div className="flex items-baseline gap-2">
+              <span
+                className="tabular font-display text-[clamp(2rem,4.6vw,4.2rem)] font-bold leading-none text-primary"
+                style={{ textShadow: "0 0 44px rgba(0,229,153,0.45)" }}
+              >
                 {resumo.minimo}
               </span>
-              <span className="font-display text-[clamp(0.9rem,1.5vw,1.3rem)] text-muted-foreground">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 {resumo.minimo === 1 ? "número" : "números"}
               </span>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
 
-        <div className="flex items-center gap-2">
-          <span className="arena-label mr-1 hidden sm:inline">Últimos 3</span>
-          {ultimos.length === 0 ? (
-            <span className="text-sm text-muted-foreground">Aguardando o primeiro número</span>
-          ) : (
-            ultimos.map((bola, indice) => {
-              const atual = indice === ultimos.length - 1;
-              const cor = corDaBola(bola.numero);
-              return (
-                <div
-                  key={`${bola.numero}-${bola.ordem}`}
-                  className="flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5"
-                  style={
-                    atual
-                      ? { borderColor: `${cor}88`, backgroundColor: `${cor}1c` }
-                      : { borderColor: "hsl(var(--border))" }
-                  }
-                >
-                  <span className="font-display text-sm font-bold" style={{ color: cor }}>
-                    {letraDaBola(bola.numero)}
-                  </span>
-                  <span
-                    className={
-                      atual
-                        ? "tabular font-display text-2xl font-bold leading-none text-foreground"
-                        : "tabular font-display text-lg font-bold leading-none text-muted-foreground"
-                    }
-                  >
-                    {formatarBola(bola.numero)}
-                  </span>
-                </div>
-              );
-            })
-          )}
+        <div className="flex items-center gap-3">
+          <span className="font-display text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+            Últimos 3
+          </span>
+          <ProjectionUltimos bolas={ultimos} />
         </div>
       </footer>
 
