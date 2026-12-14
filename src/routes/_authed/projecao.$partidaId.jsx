@@ -8,7 +8,7 @@ import ProjectionBoard from "@/components/arena/ProjectionBoard";
 import ProjectionUltimos from "@/components/arena/ProjectionUltimos";
 import StatusBadge from "@/components/arena/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { STATUS_PARTIDA } from "@/lib/bingo";
+import { PADRAO_LABEL, STATUS_PARTIDA } from "@/lib/bingo";
 import { obterProjecao } from "@/lib/sorteio-fns";
 
 export const Route = createFileRoute("/_authed/projecao/$partidaId")({
@@ -41,11 +41,16 @@ function ProjecaoPage() {
       clearTimeout(esperaRef.current);
       esperaRef.current = setTimeout(atualizar, 400);
     });
-    const intervalo = setInterval(atualizar, 15000);
+    const intervalo = setInterval(atualizar, 6000);
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") atualizar();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
     return () => {
       if (typeof cancelar === "function") cancelar();
       clearTimeout(esperaRef.current);
       clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", aoVoltar);
     };
   }, [atualizar]);
 
@@ -141,7 +146,7 @@ function ProjecaoPage() {
         ) : (
           <div className="flex flex-col">
             <span className="font-display text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">
-              Para uma cartela bater faltam
+              Para uma cartela bater · {PADRAO_LABEL[resumo.padrao] || resumo.padrao}
             </span>
             <div className="flex items-baseline gap-2">
               <span
