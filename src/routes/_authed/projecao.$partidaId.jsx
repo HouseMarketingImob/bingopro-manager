@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ProjectionBall from "@/components/arena/ProjectionBall";
 import ProjectionBoard from "@/components/arena/ProjectionBoard";
+import ProjectionCartelas from "@/components/arena/ProjectionCartelas";
 import ProjectionUltimos from "@/components/arena/ProjectionUltimos";
 import StatusBadge from "@/components/arena/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -124,8 +125,11 @@ function ProjecaoPage() {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1">
-        <ProjectionBoard marcados={marcados} recente={recente} />
+      <main className="grid min-h-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(15rem,21rem)]">
+        <div className="mx-auto flex min-h-0 w-full max-w-[48rem] flex-col">
+          <ProjectionBoard marcados={marcados} recente={recente} />
+        </div>
+        <ProjectionCartelas proximas={resumo.proximas || []} className="hidden md:flex" />
       </main>
 
       <footer className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-3 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 py-4">

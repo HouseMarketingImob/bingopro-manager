@@ -34,11 +34,13 @@ async function resumoDaPartida(base44, partida, sorteados) {
 
   const faixas = { zero: 0, um: 0, dois: 0, tres: 0, mais: 0 };
   const paraBater = [];
+  const proximas = [];
   let minimo = null;
   cartelas.forEach((cartela) => {
     const resultado = conferirCartela(cartela, sorteados, padrao, celulas);
     const faltam = resultado.vencedor ? 0 : resultado.faltantesPadrao.length;
     if (minimo === null || faltam < minimo) minimo = faltam;
+    if (faltam <= 3) proximas.push({ identificador: cartela.identificador, faltam });
     if (faltam === 0) faixas.zero += 1;
     else if (faltam === 1) {
       faixas.um += 1;
@@ -56,6 +58,7 @@ async function resumoDaPartida(base44, partida, sorteados) {
     faixas,
     paraBater,
     minimo,
+    proximas: proximas.sort((a, b) => a.faltam - b.faltam || a.identificador.localeCompare(b.identificador)).slice(0, 8),
   };
 }
 
