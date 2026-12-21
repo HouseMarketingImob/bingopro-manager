@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { COLUNAS, LAYOUT_FOLHA, matrizDaCartela } from "@/lib/bingo";
+import { COLUNAS, LAYOUT_FOLHA, linhasDoEvento, matrizDaCartela } from "@/lib/bingo";
 
 function baixar(blob, nome) {
   const url = URL.createObjectURL(blob);
@@ -213,7 +213,10 @@ export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", model
     const x = margem + (posicao % layout.colunas) * (larguraCartela + vaoX);
     const y = margem + Math.floor(posicao / layout.colunas) * (alturaCartela + vaoY);
     const linhas = matrizDaCartela(cartela);
-    const alturaCabecalho = Math.min(9, Math.max(4, alturaCartela * 0.09));
+    const info = linhasDoEvento(modelo.evento);
+    const alturaCabecalho = info.length
+      ? Math.min(16, Math.max(8, alturaCartela * 0.13))
+      : Math.min(9, Math.max(4, alturaCartela * 0.09));
     const alturaCanhoto = Math.min(16, Math.max(9, alturaCartela * 0.15));
     const yCanhoto = y + alturaCartela - alturaCanhoto;
     const topo = y + alturaCabecalho + 2;
@@ -228,9 +231,19 @@ export async function exportarCartelasPDF({ cartelas, titulo = "Cartelas", model
     doc.setFont("helvetica", "bold");
     doc.setFontSize(Math.max(6, Math.min(9, alturaCelula * 0.7)));
     doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-    doc.text(String(modelo.cabecalho || "SORTE ARENA").slice(0, 34), x + 3, y + alturaCabecalho);
+    const tituloY = y + alturaCabecalho * (info.length ? 0.42 : 0.72);
+    doc.text(String(modelo.cabecalho || "SORTE ARENA").slice(0, 40), x + 3, tituloY);
     doc.setTextColor(20);
-    doc.text(cartela.identificador, x + larguraCartela - 3, y + alturaCabecalho, { align: "right" });
+    doc.text(cartela.identificador, x + larguraCartela - 3, tituloY, { align: "right" });
+
+    if (info.length) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(Math.max(3.6, Math.min(5.2, alturaCelula * 0.42)));
+      doc.setTextColor(95);
+      info.slice(0, 2).forEach((linha, indice) => {
+        doc.text(String(linha).slice(0, 90), x + 3, y + alturaCabecalho * (0.68 + indice * 0.24));
+      });
+    }
 
     const larguraCelula = larguraCartela / 5;
 

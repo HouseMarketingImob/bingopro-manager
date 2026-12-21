@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import ImagemUpload from "@/components/bingo/ImagemUpload";
 import FormDialog from "@/components/forms/FormDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import { PADROES } from "@/lib/bingo";
 import { cn } from "@/lib/utils";
 import { atualizarPremiacao, criarPremiacao } from "@/lib/server-fns";
 
-const VAZIO = { nome: "", descricao: "", valor: "", padrao: "linha", celulas: [], ganhadores_qtd: 1, status: "ativa" };
+const VAZIO = { nome: "", descricao: "", valor: "", imagem_url: "", padrao: "cartela_cheia", celulas: [], ganhadores_qtd: 1, status: "ativa" };
 
 export default function PremiacaoDialog({ open, onOpenChange, eventoId, premiacao }) {
   const router = useRouter();
@@ -44,6 +45,7 @@ export default function PremiacaoDialog({ open, onOpenChange, eventoId, premiaca
         nome: form.nome,
         descricao: form.descricao,
         valor: form.valor,
+        imagem_url: form.imagem_url || "",
         padrao: form.padrao,
         celulas: form.celulas,
         ganhadores_qtd: Number(form.ganhadores_qtd) || 1,
@@ -81,6 +83,14 @@ export default function PremiacaoDialog({ open, onOpenChange, eventoId, premiaca
       <div className="space-y-1.5">
         <Label htmlFor="prem-nome">Nome da premiação</Label>
         <Input id="prem-nome" value={form.nome} onChange={(e) => setForm((a) => ({ ...a, nome: e.target.value }))} placeholder="Prêmio principal" />
+      </div>
+      <div className="space-y-1.5">
+        <Label>Imagem da premiação</Label>
+        <ImagemUpload
+          valor={form.imagem_url || ""}
+          onChange={(url) => setForm((a) => ({ ...a, imagem_url: url }))}
+          rotulo="Enviar imagem do prêmio"
+        />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">

@@ -1,4 +1,4 @@
-import { COLUNAS, matrizDaCartela } from "@/lib/bingo";
+import { COLUNAS, linhasDoEvento, matrizDaCartela } from "@/lib/bingo";
 import { cn } from "@/lib/utils";
 
 // Layout independente da interface: fundo branco, cores sólidas, legível em impressão.
@@ -6,6 +6,7 @@ export default function CartelaPrint({ cartela, modelo = {}, className }) {
   const cor = modelo.cor_primaria || "#111111";
   const linhas = matrizDaCartela(cartela);
   const comBorda = modelo.mostrar_bordas !== false;
+  const info = linhasDoEvento(modelo.evento);
 
   return (
     <div
@@ -33,6 +34,16 @@ export default function CartelaPrint({ cartela, modelo = {}, className }) {
           {cartela.identificador}
         </span>
       </div>
+
+      {info.length > 0 && (
+        <div style={{ marginTop: "1mm", fontSize: "5.4pt", lineHeight: 1.3, color: "#555555" }}>
+          {info.map((linha, indice) => (
+            <p key={indice} style={{ margin: 0, color: indice === 0 ? "#555555" : "#777777" }}>
+              {linha}
+            </p>
+          ))}
+        </div>
+      )}
 
       <div
         className="grid grid-cols-5"

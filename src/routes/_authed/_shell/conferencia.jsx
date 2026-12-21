@@ -30,7 +30,7 @@ function ConferenciaPage() {
   const inicial = partidas.find((p) => p.status === "em_andamento") || partidas[0];
   const [partidaId, setPartidaId] = useState(inicial?.id || "");
   const [identificador, setIdentificador] = useState(search.cartela || "");
-  const [padrao, setPadrao] = useState(inicial?.padrao_principal || "linha");
+  const [padrao, setPadrao] = useState(inicial?.padrao_principal || "cartela_cheia");
   const [resultado, setResultado] = useState(null);
   const [carregando, setCarregando] = useState(false);
   const [ganhadorAberto, setGanhadorAberto] = useState(false);

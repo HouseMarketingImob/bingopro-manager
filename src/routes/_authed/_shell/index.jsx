@@ -162,7 +162,7 @@ function DashboardPage() {
         <div className="arena-panel p-4 sm:p-5">
           <p className="arena-label">Padrões ativos</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {(dados.premiacoes.length ? dados.premiacoes.map((p) => p.padrao) : ["linha", "diagonal", "cartela_cheia"]).map((padrao, i) => (
+            {(dados.premiacoes.length ? dados.premiacoes.map((p) => p.padrao) : ["cartela_cheia"]).map((padrao, i) => (
               <span key={`${padrao}-${i}`} className="rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-[11px] font-medium text-foreground">
                 {PADRAO_LABEL[padrao] || padrao}
               </span>

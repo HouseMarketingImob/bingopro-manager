@@ -45,6 +45,16 @@ export const PADROES = [
 
 export const PADRAO_LABEL = Object.fromEntries(PADROES.map((p) => [p.id, p.label]));
 
+// Dados do evento que aparecem impressos no cabeçalho das cartelas.
+export function linhasDoEvento(evento) {
+  if (!evento) return [];
+  const partes = String(evento.data || "").split("-");
+  const data = partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : evento.data || "";
+  const primeira = [data, evento.horario, evento.local].filter(Boolean).join(" · ");
+  const segunda = [evento.organizador, evento.descricao].filter(Boolean).join(" · ");
+  return [primeira, segunda].filter(Boolean);
+}
+
 export const STATUS_PARTIDA = {
   aguardando: "Aguardando",
   em_andamento: "Em andamento",

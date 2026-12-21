@@ -185,6 +185,28 @@ function PainelSorteioPage() {
     if (registrou) toast.success(`Bola ${letraDaBola(numero)}-${formatarBola(numero)} transmitida ao telão.`);
   };
 
+  const confirmarPendente = async () => {
+    if (pendente === null) return;
+    const numero = pendente;
+    setPendente(null);
+    setEntrada("");
+    const registrou = await executarSorteio(numero);
+    if (registrou) toast.success(`Bola ${letraDaBola(numero)}-${formatarBola(numero)} transmitida ao telão.`);
+    entradaRef.current?.focus();
+  };
+
+  // Clique na grade: seleciona o número e pede a mesma confirmação do teclado.
+  const selecionarNumero = (numero) => {
+    if (!podeSortear || sorteados.includes(numero)) return;
+    if (pendente === numero) {
+      confirmarPendente();
+      return;
+    }
+    setPendente(numero);
+    setEntrada(String(numero).padStart(2, "0"));
+    entradaRef.current?.focus();
+  };
+
   const retirarBola = async () => {
     const alvo = remover;
     setRemover(null);
@@ -344,11 +366,16 @@ function PainelSorteioPage() {
               </form>
             )}
             {!somenteLeitura && pendente !== null && (
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-primary/50 bg-primary/10 px-3 py-2">
-                <p className="font-display text-sm font-bold text-primary">
-                  Transmitir {letraDaBola(pendente)}-{formatarBola(pendente)} ao telão?
-                </p>
-                <p className="text-[11px] text-muted-foreground">Enter novamente confirma · Esc cancela</p>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/50 bg-primary/10 px-3 py-2">
+                <div>
+                  <p className="font-display text-sm font-bold text-primary">
+                    Transmitir {letraDaBola(pendente)}-{formatarBola(pendente)} ao telão?
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Enter, novo clique no número ou o botão confirmar · Esc cancela</p>
+                </div>
+                <Button size="sm" className="gap-1.5" onClick={confirmarPendente} disabled={ocupado}>
+                  <Check className="h-4 w-4" /> Confirmar
+                </Button>
               </div>
             )}
             <p className="mt-1.5 text-[11px] text-muted-foreground">
@@ -356,12 +383,16 @@ function PainelSorteioPage() {
                 ? "Perfil de consulta: apenas acompanhamento."
                 : pendente !== null
                   ? "O número ainda não foi para a tela. Confirme para transmitir."
-                  : "Digite o número que saiu na urna: o primeiro Enter confirma, o segundo transmite ao telão."}
+                  : "Digite o número que saiu na urna ou clique na grade: confirme para transmitir ao telão."}
             </p>
 
             <div className="mt-3 border-t border-border pt-3">
               <p className="arena-label mb-2">Grade · situação</p>
-              <MasterGrid sorteados={sorteados} className="mx-auto max-w-2xl" />
+              <MasterGrid
+                sorteados={sorteados}
+                onPick={podeSortear ? selecionarNumero : undefined}
+                className="mx-auto max-w-2xl"
+              />
             </div>
           </div>
         </div>

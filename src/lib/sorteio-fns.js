@@ -16,7 +16,7 @@ async function bolasAtivas(base44, partidaId) {
 
 // Situação das cartelas do evento em relação ao padrão da partida.
 async function resumoDaPartida(base44, partida, sorteados) {
-  const padrao = partida.padrao_principal || "linha";
+  const padrao = partida.padrao_principal || "cartela_cheia";
   const [premiacoesPagina, total] = await Promise.all([
     base44.entities.Premiacao.filter({ evento_id: partida.evento_id, padrao, status: "ativa" }, { limit: 1 }),
     base44.entities.Cartela.count({ evento_id: partida.evento_id }),
@@ -296,7 +296,7 @@ export const conferirCartelaOperacao = createServerFn({ method: "POST" })
       { sort: "ordem", limit: 50 },
     );
 
-    const padrao = data.padrao || partida.padrao_principal || "linha";
+    const padrao = data.padrao || partida.padrao_principal || "cartela_cheia";
     const premiacao = premiacoesPagina.items.find((p) => p.padrao === padrao);
     const resultado = conferirCartela(cartela, sorteados, padrao, premiacao?.celulas || []);
 

@@ -11,6 +11,7 @@ import EventoDialog from "@/components/forms/EventoDialog";
 import PartidaDialog from "@/components/forms/PartidaDialog";
 import PremiacaoDialog from "@/components/forms/PremiacaoDialog";
 import { Button } from "@/components/ui/button";
+import { Image } from "@/components/ui/image";
 import { useAuth } from "@/lib/AuthContext";
 import { PADRAO_LABEL, STATUS_PARTIDA } from "@/lib/bingo";
 import { excluirPartida, excluirPremiacao, obterEvento } from "@/lib/server-fns";
@@ -180,6 +181,14 @@ function EventoDetalhePage() {
           <div className="divide-y divide-border">
             {premiacoes.map((premiacao) => (
               <div key={premiacao.id} className="flex flex-wrap items-center gap-3 py-3">
+                {premiacao.imagem_url ? (
+                  <Image
+                    src={premiacao.imagem_url}
+                    alt={premiacao.nome}
+                    fittingType="fit"
+                    className="h-11 w-11 shrink-0 rounded border border-border bg-white object-contain"
+                  />
+                ) : null}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-foreground">{premiacao.nome}</p>
                   <p className="text-xs text-muted-foreground">

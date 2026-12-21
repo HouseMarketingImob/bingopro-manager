@@ -17,6 +17,9 @@
     "valor": {
       "type": "string"
     },
+    "imagem_url": {
+      "type": "string"
+    },
     "padrao": {
       "type": "string",
       "enum": [
@@ -35,7 +38,7 @@
         "green",
         "pink"
       ],
-      "default": "linha"
+      "default": "cartela_cheia"
     },
     "celulas": {
       "type": "array",

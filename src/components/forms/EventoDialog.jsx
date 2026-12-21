@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import ImagemUpload from "@/components/bingo/ImagemUpload";
 import FormDialog from "@/components/forms/FormDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,8 +101,8 @@ export default function EventoDialog({ open, onOpenChange, evento }) {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="evento-logo">URL do logotipo</Label>
-        <Input id="evento-logo" value={form.logo_url} onChange={alterar("logo_url")} placeholder="https://…" />
+        <Label>Logotipo do evento</Label>
+        <ImagemUpload valor={form.logo_url || ""} onChange={(url) => setForm((atual) => ({ ...atual, logo_url: url }))} rotulo="Enviar logotipo" />
       </div>
       <div className="space-y-1.5">
         <Label>Status</Label>

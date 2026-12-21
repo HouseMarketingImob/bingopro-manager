@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import EmptyState from "@/components/arena/EmptyState";
 import PageHeader from "@/components/arena/PageHeader";
 import CartelaPrint from "@/components/bingo/CartelaPrint";
+import ImagemUpload from "@/components/bingo/ImagemUpload";
 import PatrocinadoresPrint from "@/components/bingo/PatrocinadoresPrint";
 import PatrocinadoresUpload from "@/components/bingo/PatrocinadoresUpload";
 import { Button } from "@/components/ui/button";
@@ -89,8 +90,23 @@ function ImpressaoPage() {
     enabled: Boolean(eventoId),
   });
 
+  const eventoAtual = eventos.find((evento) => evento.id === eventoId) || null;
+
+  useEffect(() => {
+    if (!eventoAtual) return;
+    setCabecalho(eventoAtual.nome || "SORTE ARENA");
+    setLogoUrl(eventoAtual.logo_url || "");
+  }, [eventoId]);
+
   const itens = cartelas.data || [];
-  const modelo = { cabecalho, rodape, logo_url: logoUrl, cor_primaria: cor, mostrar_bordas: bordas };
+  const modelo = {
+    cabecalho,
+    rodape,
+    logo_url: logoUrl,
+    cor_primaria: cor,
+    mostrar_bordas: bordas,
+    evento: eventoAtual,
+  };
   const patrocinadores = patrocinadoresTexto
     .split("\n")
     .map((nome) => nome.trim())
@@ -241,8 +257,8 @@ function ImpressaoPage() {
               <Input id="rodape" value={rodape} onChange={(e) => setRodape(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="logo">Logotipo (URL)</Label>
-              <Input id="logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://…" />
+              <Label>Logotipo</Label>
+              <ImagemUpload valor={logoUrl} onChange={setLogoUrl} rotulo="Enviar logotipo" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="cor">Cor das bordas e cabeçalho</Label>

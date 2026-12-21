@@ -15,14 +15,14 @@ export default function PartidaDialog({ open, onOpenChange, eventoId, partida })
   const router = useRouter();
   const criar = useServerFn(criarPartida);
   const atualizar = useServerFn(atualizarPartida);
-  const [form, setForm] = useState({ nome: "", padrao_principal: "linha", observacoes: "" });
+  const [form, setForm] = useState({ nome: "", padrao_principal: "cartela_cheia", observacoes: "" });
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setForm({
       nome: partida?.nome || "",
-      padrao_principal: partida?.padrao_principal || "linha",
+      padrao_principal: partida?.padrao_principal || "cartela_cheia",
       observacoes: partida?.observacoes || "",
     });
   }, [open, partida]);
