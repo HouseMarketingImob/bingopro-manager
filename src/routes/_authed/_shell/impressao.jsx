@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import EmptyState from "@/components/arena/EmptyState";
 import PageHeader from "@/components/arena/PageHeader";
 import CartelaPrint from "@/components/bingo/CartelaPrint";
+import FolhaCartelas from "@/components/bingo/FolhaCartelas";
 import ImagemUpload from "@/components/bingo/ImagemUpload";
 import PatrocinadoresPrint from "@/components/bingo/PatrocinadoresPrint";
 import PatrocinadoresUpload from "@/components/bingo/PatrocinadoresUpload";
@@ -19,7 +20,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cartelasParaImpressao, listarLotes, listarModelos, marcarCartelasImpressas, salvarModelo } from "@/lib/cartela-fns";
 import { LAYOUT_FOLHA } from "@/lib/bingo";
 import { exportarCartelasPDF } from "@/lib/exportar";
-import { listarEventos } from "@/lib/server-fns";
+import { exportarFolhasTicketPDF } from "@/lib/exportar-ticket";
+import { listarEventos, premiacoesDoEvento } from "@/lib/server-fns";
 
 export const Route = createFileRoute("/_authed/_shell/impressao")({
   head: () => ({ meta: [{ title: "Impressão · Bingo Arena" }] }),
@@ -40,13 +42,14 @@ function ImpressaoPage() {
   const buscarCartelas = useServerFn(cartelasParaImpressao);
   const buscarLotes = useServerFn(listarLotes);
   const buscarModelos = useServerFn(listarModelos);
+  const buscarPremios = useServerFn(premiacoesDoEvento);
   const marcarImpressas = useServerFn(marcarCartelasImpressas);
   const salvar = useServerFn(salvarModelo);
 
   const [eventoId, setEventoId] = useState(search.evento || eventos[0]?.id || "");
   const [loteId, setLoteId] = useState(search.lote || "todos");
   const [cartelaFiltro, setCartelaFiltro] = useState(search.cartela || "");
-  const [porPagina, setPorPagina] = useState(4);
+  const [porPagina, setPorPagina] = useState(5);
   const [cabecalho, setCabecalho] = useState("SORTE ARENA");
   const [rodape, setRodape] = useState("Boa sorte!");
   const [logoUrl, setLogoUrl] = useState("");
@@ -74,6 +77,12 @@ function ImpressaoPage() {
   const { data: modelos = [], refetch: recarregarModelos } = useQuery({
     queryKey: ["modelos-impressao"],
     queryFn: () => buscarModelos(),
+  });
+
+  const { data: premios = [] } = useQuery({
+    queryKey: ["premios-impressao", eventoId],
+    queryFn: () => buscarPremios({ data: { evento_id: eventoId } }),
+    enabled: Boolean(eventoId),
   });
 
   const cartelas = useQuery({
@@ -173,6 +182,10 @@ function ImpressaoPage() {
 
   const baixarPDF = async () => {
     try {
+      if (porPagina === 5) {
+        await exportarFolhasTicketPDF({ cartelas: itens, evento: eventoAtual, premios, modelo, titulo: "Cartelas", verso });
+        return;
+      }
       await exportarCartelasPDF({ cartelas: itens, titulo: "Cartelas", modelo, verso, por_pagina: porPagina });
     } catch (erro) {
       toast.error("Não foi possível gerar o PDF.");
@@ -382,6 +395,15 @@ function ImpressaoPage() {
               <div className="print-area space-y-4">
                 {paginas.map((grupo, indice) => (
                   <Fragment key={indice}>
+                    {porPagina === 5 ? (
+                      <FolhaCartelas
+                        cartelas={grupo}
+                        evento={eventoAtual}
+                        premios={premios}
+                        modelo={modelo}
+                        sequencia={indice + 1}
+                      />
+                    ) : (
                     <div
                       className="print-sheet mx-auto bg-white shadow-lg"
                       style={{ width: "210mm", height: "297mm", padding: "8mm" }}
@@ -399,6 +421,7 @@ function ImpressaoPage() {
                         ))}
                       </div>
                     </div>
+                    )}
                     {versoAtivo && (
                       <div
                         className="print-sheet mx-auto bg-white shadow-lg"

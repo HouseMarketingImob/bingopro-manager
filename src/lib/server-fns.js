@@ -369,6 +369,17 @@ export const excluirPremiacao = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const premiacoesDoEvento = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ evento_id: z.string() }))
+  .handler(async ({ data, context }) => {
+    const pagina = await context.getBase44().entities.Premiacao.filter(
+      { evento_id: data.evento_id },
+      { sort: "ordem", limit: 50 },
+    );
+    return pagina.items;
+  });
+
 export const listarEquipe = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {

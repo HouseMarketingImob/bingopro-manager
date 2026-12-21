@@ -64,7 +64,7 @@ export function embaralhar(lista) {
  * Gera as 5 colunas de uma cartela de 75 bolas, sem repetição e dentro da faixa.
  * Cada coluna sai em ordem crescente de cima para baixo (ex.: S 01, 04, 07, 11, 15).
  */
-export function gerarNumerosCartela(centroLivre = true) {
+export function gerarNumerosCartela(centroLivre = false) {
   const cartela = {};
   for (const coluna of COLUNAS) {
     const faixa = Array.from({ length: 15 }, (_, i) => coluna.inicio + i);

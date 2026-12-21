@@ -19,7 +19,7 @@ export const gerarCartelas = createServerFn({ method: "POST" })
     exigirEscrita(context.user);
     const base44 = context.getBase44();
     const evento = await base44.entities.Evento.get(data.evento_id);
-    const centroLivre = data.centro_livre ?? true;
+    const centroLivre = data.centro_livre ?? false;
     const prefixo = (data.prefixo ?? "C").trim().toUpperCase().slice(0, 6);
 
     const ultimaPagina = await base44.entities.Cartela.filter(

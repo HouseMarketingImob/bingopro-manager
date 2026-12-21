@@ -120,7 +120,7 @@ function carregarImagem(url) {
 }
 
 // Verso da folha: grade de áreas reservadas para anúncios de patrocinadores.
-function desenharVerso(
+export function desenharVerso(
   doc,
   { largura, altura, margem, rgb, modelo, patrocinadores = [], imagens = [], mapaImagens = {}, anuncios },
 ) {

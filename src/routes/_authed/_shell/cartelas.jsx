@@ -12,7 +12,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { gerarCartelas, listarCartelas, listarLotes } from "@/lib/cartela-fns";
 import { exportarCartelasPDF } from "@/lib/exportar";
 import { listarEventos } from "@/lib/server-fns";
@@ -38,7 +37,6 @@ function CartelasPage() {
   const [buscaAplicada, setBuscaAplicada] = useState("");
   const [quantidade, setQuantidade] = useState("100");
   const [prefixo, setPrefixo] = useState("C");
-  const [centroLivre, setCentroLivre] = useState(true);
   const [gerando, setGerando] = useState(false);
   const [visualizar, setVisualizar] = useState(null);
 
@@ -80,7 +78,7 @@ function CartelasPage() {
     if (total > 2000) return toast.error("Gere no máximo 2.000 cartelas por lote.");
     setGerando(true);
     try {
-      const resultado = await gerar({ data: { evento_id: eventoId, quantidade: total, prefixo, centro_livre: centroLivre } });
+      const resultado = await gerar({ data: { evento_id: eventoId, quantidade: total, prefixo, centro_livre: false } });
       toast.success(`${resultado.quantidade} cartelas geradas (${resultado.primeiro} a ${resultado.ultimo}).`);
       await cartelas.refetch();
       router.invalidate();
@@ -145,10 +143,6 @@ function CartelasPage() {
                   <Input id="prefixo" value={prefixo} maxLength={4} onChange={(e) => setPrefixo(e.target.value.toUpperCase())} />
                 </div>
               </div>
-              <label className="flex items-center justify-between rounded-md border border-border bg-secondary/30 px-3 py-2.5 text-sm">
-                <span className="text-foreground">Espaço central livre</span>
-                <Switch checked={centroLivre} onCheckedChange={setCentroLivre} />
-              </label>
               <Button className="h-12 w-full gap-2 font-display uppercase tracking-wide" onClick={executarGeracao} disabled={gerando}>
                 {gerando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
                 {gerando ? "Gerando…" : "Gerar lote"}
